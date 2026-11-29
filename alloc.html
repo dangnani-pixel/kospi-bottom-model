@@ -67,6 +67,26 @@ td.num { font-family: var(--f-mono); }
 .cv { position: relative; width: 100%; }
 .cv canvas { display: block; width: 100%; }
 .readout { font: .78rem var(--f-mono); color: var(--muted); min-height: 1.3em; }
+.chart-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.chart-head h2 { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: 500 .82rem var(--f-mono); border: 0; background: transparent; color: var(--muted); padding: 6px 12px; cursor: pointer; min-width: 44px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.mini-sub { margin: 0 0 4px; }
+.cv canvas { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.nm-s { display: none; }
+@media (max-width: 640px) {
+  .panel { padding: 14px 12px; }
+  h1 { font-size: 1.35rem; }
+  h2 { font-size: .98rem; }
+  .hs { display: none; }
+  .nm-l { display: none; } .nm-s { display: inline; }
+  th, td { padding: 7px 5px; }
+  .grid4 { gap: 22px; }
+  .readout { font-size: .74rem; }
+  .legend { font-size: .78rem; }
+}
 .foot { color: var(--muted); font-size: .82rem; max-width: 85ch; }
 .foot li { margin: 3px 0; }
 </style>
@@ -98,36 +118,37 @@ td.num { font-family: var(--f-mono); }
       <div class="bar" id="bar"></div>
       <div class="legend" id="barLegend"></div>
       <div class="tbl" style="margin-top:10px">
-        <table id="wTable"><thead><tr><th>자산</th><th>지금</th><th>월말 확정</th><th>지난달</th><th>200일선</th><th>60일 변동성</th></tr></thead><tbody></tbody></table>
+        <table id="wTable"><thead><tr><th>자산</th><th>지금</th><th>월말 확정</th><th class="hs">지난달</th><th>추세</th><th class="hs">60일 변동성</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="meta" id="wNote" style="margin-top:8px"></div>
     </div>
   </section>
 
   <section class="panel">
-    <h2>자산별 원화 가격과 200일 이동평균 (최근 3년)</h2>
+    <div class="chart-head"><h2>자산별 원화 가격과 200일 이동평균</h2><div class="seg" id="assetSeg"></div></div>
     <p class="meta" style="margin:0 0 10px">미국 자산은 달러 가격 × 원·달러 환율. 가격이 200일선(점선) 아래인 미국 자산은 월말에 현금으로 돌립니다. 코스피는 200일선이 아니라 60일 지수이동평균과 사이트 판정으로 거릅니다.</p>
     <div class="grid4" id="assetCharts"></div>
   </section>
 
   <section class="panel">
-    <h2>전략 누적 성과 vs 코스피 보유 (2005년~, 로그 눈금)</h2>
+    <div class="chart-head"><h2>전략 누적 성과 vs 코스피 보유 (로그 눈금)</h2><div class="seg" id="eqSeg"></div></div>
     <div class="legend" id="eqLegend" style="margin-bottom:6px"></div>
-    <div class="cv"><canvas id="eqCv" height="300"></canvas></div>
+    <div class="cv"><canvas id="eqCv"></canvas></div>
     <div class="readout" id="eqRead"></div>
     <p class="label" style="margin-top:12px">전략 고점 대비 낙폭</p>
-    <div class="cv"><canvas id="ddCv" height="110"></canvas></div>
+    <div class="cv"><canvas id="ddCv"></canvas></div>
   </section>
 
   <section class="panel">
-    <h2>월말 비중 기록 (최근 48개월, 코스피는 판정 거르기 전)</h2>
-    <div class="cv"><canvas id="whCv" height="200"></canvas></div>
+    <h2 id="whTitle">월말 비중 기록</h2>
+    <div class="legend" id="whLegend" style="margin-bottom:6px"></div>
+    <div class="cv"><canvas id="whCv"></canvas></div>
     <div class="readout" id="whRead"></div>
   </section>
 
   <section class="panel">
     <h2>과거 성과 (비용 가정 포함)</h2>
-    <div class="tbl"><table id="mTable"><thead><tr><th>구간</th><th>연 수익</th><th>최대 낙폭</th><th>칼마</th><th>샤프</th></tr></thead><tbody></tbody></table></div>
+    <div class="tbl"><table id="mTable"><thead><tr><th>구간</th><th>연 수익</th><th>최대 낙폭</th><th>칼마</th><th class="hs">샤프</th></tr></thead><tbody></tbody></table></div>
     <ul class="foot">
       <li>규칙 후보 20개 가운데 2005~2015년(학습) 칼마 2위, 2016년~(검증) 성적까지 보고 고른 규칙입니다. 검증 성적을 보고 골랐으므로 앞으로의 성과는 표보다 낮을 수 있습니다(후보 20개 과최적화 확률 PBO 38%).</li>
       <li>목표로 했던 연 20%·MDD 30% 이내·칼마 1 이상 가운데 연 20%와 칼마 1은 이 전략으로 달성하지 못했습니다.</li>
@@ -184,99 +205,160 @@ function renderTodo() {
       : `<span class="pill ${a.above_sma ? 'on' : 'off'}">${a.above_sma ? '위' : '아래'}</span>`;
     const d = a.month_weight - a.prev_month_weight;
     const chg = Math.abs(d) > 0.0005 ? ` <span class="${d > 0 ? 'chg-up' : 'chg-dn'}">(${d > 0 ? '+' : ''}${(d * 100).toFixed(1)})</span>` : '';
-    return `<tr><td>${a.name}</td><td class="num"><b>${pct(a.weight_now)}</b></td><td class="num">${pct(a.month_weight)}${chg}</td><td class="num">${pct(a.prev_month_weight)}</td><td>${trend}</td><td class="num">${pct(a.vol60, 0)}</td></tr>`;
+    return `<tr><td><span class="nm-l">${a.name}</span><span class="nm-s">${SHORT[a.key]}</span></td><td class="num"><b>${pct(a.weight_now)}</b></td><td class="num">${pct(a.month_weight)}${chg}</td><td class="num hs">${pct(a.prev_month_weight)}</td><td>${trend}</td><td class="num hs">${pct(a.vol60, 0)}</td></tr>`;
   }).join('');
   document.getElementById('wNote').textContent =
     `월말 확정 비중 = 변동성 역수 비중 × 추세 × 배율 ${J.scale.toFixed(2)} (추세 반영 뒤 예상 변동성 ${pct(J.port_vol_est)} → 목표 10%, 최대 2배). 코스피 '월말 확정'은 판정 거르기 전 값이고 '지금'은 판정을 반영한 값입니다. 200일선 표시는 ${J.asof_us} 종가 기준이며, 비중에는 월말 값만 쓰입니다.`;
 }
 
-function setupCanvas(cv) {
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute('height');
-  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+const narrow = () => window.innerWidth < 640;
+const STATE = { assetRange: 3, eqRange: 0 };
+
+function setupCanvas(cv, h) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
 }
 
-// 선 그래프: series = [{y:[], color, dash, width}], log 여부
+// 선 그래프. series = [{y:[], color, dash, width, fill}], opt: {h, hN(좁은 화면 높이), log, fmt, zeroTop, cursor}
 function lineChart(cv, dates, series, opt = {}) {
-  const [g, W, H] = setupCanvas(cv);
-  const L = 50, R = 8, T = 8, B = 20, n = dates.length;
+  const sm = narrow(), [g, W, H] = setupCanvas(cv, sm ? (opt.hN || opt.h) : opt.h);
+  const n = dates.length, fs = sm ? 10 : 11, ticks = sm ? 3 : 4;
   const tf = opt.log ? Math.log : (v => v);
   let lo = Infinity, hi = -Infinity;
   series.forEach(s => s.y.forEach(v => { if (v != null && isFinite(v)) { lo = Math.min(lo, tf(v)); hi = Math.max(hi, tf(v)); } }));
   if (opt.zeroTop) hi = 0;
-  const pad = (hi - lo) * 0.05 || 1; lo -= pad; if (!opt.zeroTop) hi += pad;
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; if (!opt.zeroTop) hi += pad;
+  const fmt = opt.fmt || axisFmt;
+  g.font = `${fs}px ${css('--f-mono')}`;
+  const labels = []; for (let k = 0; k <= ticks; k++) { const tv = lo + (hi - lo) * k / ticks; labels.push(opt.log ? Math.exp(tv) : tv); }
+  const L = Math.ceil(Math.max(...labels.map(v => g.measureText(fmt(v)).width))) + 8, R = 6, T = 6, B = fs + 8;
   const X = i => L + (W - L - R) * i / Math.max(1, n - 1), Y = v => T + (H - T - B) * (1 - (tf(v) - lo) / (hi - lo));
-  g.font = '11px ' + css('--f-mono'); g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1;
-  for (let k = 0; k <= 4; k++) {
-    const tv = lo + (hi - lo) * k / 4, v = opt.log ? Math.exp(tv) : tv, y = Y(v);
-    g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
-    g.textAlign = 'right'; g.fillText(opt.fmt ? opt.fmt(v) : axisFmt(v), L - 4, y + 4);
-  }
-  g.textAlign = 'center'; let lastYr = '', lastX = -1e9;
-  dates.forEach((d, i) => { const yr = d.slice(0, 4); if (yr !== lastYr) { if (lastYr && X(i) - lastX >= 40) { g.fillText(yr, X(i), H - 5); lastX = X(i); } lastYr = yr; } });
+  g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+  labels.forEach(v => { const y = Math.round(Y(v)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.textAlign = 'right'; g.fillText(fmt(v), L - 4, y + fs / 3); });
+  // 가로축: 연도(기간이 짧으면 월)
+  const span = (new Date(dates[n - 1]) - new Date(dates[0])) / 864e5, monthly = span < 400;
+  g.textAlign = 'center'; let last = '', lastX = -1e9; const gap = sm ? 44 : 40;
+  dates.forEach((d, i) => {
+    const key = monthly ? d.slice(0, 7) : d.slice(0, 4);
+    if (key !== last) {
+      if (last && X(i) - lastX >= gap && X(i) < W - R - 12) {
+        const lab = monthly ? (d.slice(5, 7) === '01' ? d.slice(2, 4) + '.01' : +d.slice(5, 7) + '월') : (sm ? "'" + d.slice(2, 4) : d.slice(0, 4));
+        g.fillText(lab, X(i), H - 4); lastX = X(i);
+      }
+      last = key;
+    }
+  });
   series.forEach(s => {
-    g.beginPath(); g.strokeStyle = s.color; g.lineWidth = s.width || 1.6; g.setLineDash(s.dash || []); let on = false;
+    g.beginPath(); g.strokeStyle = s.color; g.lineWidth = s.width || 1.6; g.lineJoin = 'round'; g.setLineDash(s.dash || []); let on = false;
     s.y.forEach((v, i) => { if (v == null) { on = false; return; } on ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); on = true; });
     g.stroke(); g.setLineDash([]);
     if (s.fill) { g.lineTo(X(n - 1), Y(hi)); g.lineTo(X(0), Y(hi)); g.closePath(); g.globalAlpha = .18; g.fillStyle = s.color; g.fill(); g.globalAlpha = 1; }
   });
-  return { X, idx: px => Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1)))) };
+  if (opt.cursor != null) {
+    const i = opt.cursor, x = Math.round(X(i)) + .5;
+    g.strokeStyle = css('--muted'); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x, T); g.lineTo(x, H - B); g.stroke(); g.setLineDash([]);
+    series.forEach(s => { const v = s.y[i]; if (v == null || s.dash) return; g.beginPath(); g.fillStyle = s.color; g.arc(x, Y(v), 3.5, 0, 7); g.fill(); g.strokeStyle = css('--panel'); g.lineWidth = 1.5; g.stroke(); });
+  }
+  return { idx: px => Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1)))) };
 }
 
+// 포인터(마우스·손가락) 위치 → 인덱스. 세로 스크롤은 그대로 두고 가로로 끌 때만 그래프가 반응
 function hover(cv, chart, onIdx) {
-  const f = e => { const r = cv.getBoundingClientRect(); const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; onIdx(chart().idx(x)); };
-  cv.addEventListener('mousemove', f); cv.addEventListener('touchmove', f, { passive: true });
+  cv.style.touchAction = 'pan-y';
+  const f = e => { const r = cv.getBoundingClientRect(); onIdx(chart().idx(e.clientX - r.left)); };
+  cv.addEventListener('pointermove', f); cv.addEventListener('pointerdown', f);
 }
 
+function segButtons(el, opts, cur, on) {
+  el.innerHTML = opts.map(([v, lab]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${lab}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); on(+b.dataset.v);
+  }));
+}
+
+function sliceFrom(dates, years) {
+  if (!years) return 0;
+  const end = new Date(dates[dates.length - 1]); end.setFullYear(end.getFullYear() - years);
+  const s = end.toISOString().slice(0, 10); const i = dates.findIndex(d => d >= s); return Math.max(0, i);
+}
+
+const redraws = [];
 function renderAssets() {
   const box = document.getElementById('assetCharts'), P = J.prices;
-  box.innerHTML = J.assets.map(a => `<div class="mini"><h3><i style="background:${col(a.key)}"></i>${a.name}
-      <span class="meta">${won(a.price_krw)}원 · 200일선 ${won(a.sma200)}</span></h3>
-      <div class="cv"><canvas id="cv_${a.key}" height="170"></canvas></div><div class="readout" id="rd_${a.key}"></div></div>`).join('');
+  box.innerHTML = J.assets.map(a => `<div class="mini"><h3><i style="background:${col(a.key)}"></i>${a.name}</h3>
+      <div class="meta mini-sub">${won(a.price_krw)}원 · 200일선 ${won(a.sma200)} · <span class="${a.above_sma ? 'chg-up' : 'chg-dn'}">${a.above_sma ? '위' : '아래'} ${((a.price_krw / a.sma200 - 1) * 100).toFixed(1)}%</span></div>
+      <div class="cv"><canvas id="cv_${a.key}"></canvas></div><div class="readout" id="rd_${a.key}"></div></div>`).join('');
   J.assets.forEach(a => {
-    const cv = document.getElementById('cv_' + a.key);
-    const draw = () => lineChart(cv, P.dates, [{ y: P[a.key + '_sma'], color: css('--muted'), dash: [4, 3], width: 1.2 }, { y: P[a.key], color: col(a.key) }]);
-    let ch = draw(); window.addEventListener('resize', () => { ch = draw(); });
-    hover(cv, () => ch, i => { document.getElementById('rd_' + a.key).textContent = `${P.dates[i]}  ${won(P[a.key][i])}원  200일선 ${P[a.key + '_sma'][i] != null ? won(P[a.key + '_sma'][i]) : '-'}`; });
+    const cv = document.getElementById('cv_' + a.key); let cur = null, ch, s0 = 0;
+    const draw = () => {
+      s0 = sliceFrom(P.dates, STATE.assetRange); const ds = P.dates.slice(s0);
+      ch = lineChart(cv, ds, [{ y: P[a.key + '_sma'].slice(s0), color: css('--muted'), dash: [4, 3], width: 1.2 }, { y: P[a.key].slice(s0), color: col(a.key), width: 1.5 }], { h: 180, hN: 170, cursor: cur });
+    };
+    const rd = i => { cur = i; draw(); const j = s0 + i; document.getElementById('rd_' + a.key).textContent = `${P.dates[j]}  ${won(P[a.key][j])}원  200일선 ${P[a.key + '_sma'][j] != null ? won(P[a.key + '_sma'][j]) : '-'}`; };
+    draw(); redraws.push(() => { cur = null; draw(); document.getElementById('rd_' + a.key).textContent = ''; });
+    hover(cv, () => ch, rd);
   });
 }
 
 function renderEquity() {
   const E = J.equity;
-  document.getElementById('eqLegend').innerHTML = `<span><i style="background:${css('--accent')}"></i>전략</span><span><i style="background:${col('kospi')}"></i>코스피 보유(가격지수)</span><span class="meta">시작 = 1</span>`;
-  const cv = document.getElementById('eqCv'), dv = document.getElementById('ddCv');
-  const draw = () => [
-    lineChart(cv, E.dates, [{ y: E.kospi, color: col('kospi'), width: 1.3 }, { y: E.strategy, color: css('--accent'), width: 2 }], { log: true, fmt: v => v.toFixed(v < 2 ? 2 : 1), yearEvery: 2 }),
-    lineChart(dv, E.dates, [{ y: E.dd, color: css('--bad'), width: 1.3, fill: true }], { zeroTop: true, fmt: v => (v * 100).toFixed(0) + '%', yearEvery: 2 })];
-  let ch = draw(); window.addEventListener('resize', () => { ch = draw(); });
-  const rd = i => { document.getElementById('eqRead').textContent = `${E.dates[i]}  전략 ${E.strategy[i].toFixed(2)}  코스피 ${E.kospi[i].toFixed(2)}  전략 낙폭 ${(E.dd[i] * 100).toFixed(1)}%`; };
-  hover(cv, () => ch[0], rd); hover(dv, () => ch[1], rd); rd(E.dates.length - 1);
+  document.getElementById('eqLegend').innerHTML = `<span><i style="background:${css('--accent')}"></i>전략</span><span><i style="background:${col('kospi')}"></i>코스피 보유(가격지수)</span><span class="meta">구간 시작 = 1</span>`;
+  const cv = document.getElementById('eqCv'), dv = document.getElementById('ddCv'); let cur = null, ch = [], v = null;
+  const view = () => {
+    const s0 = sliceFrom(E.dates, STATE.eqRange), ds = E.dates.slice(s0);
+    const st = E.strategy.slice(s0).map(x => x / E.strategy[s0]), kp = E.kospi.slice(s0).map(x => x / E.kospi[s0]);
+    let m = -Infinity; const dd = st.map(x => { m = Math.max(m, x); return x / m - 1; });
+    return { ds, st, kp, dd };
+  };
+  const draw = () => {
+    v = view();
+    ch = [lineChart(cv, v.ds, [{ y: v.kp, color: col('kospi'), width: 1.3 }, { y: v.st, color: css('--accent'), width: 2 }], { h: 300, hN: 240, log: true, fmt: x => x.toFixed(x < 2 ? 2 : 1), cursor: cur }),
+      lineChart(dv, v.ds, [{ y: v.dd, color: css('--bad'), width: 1.3, fill: true }], { h: 110, hN: 100, zeroTop: true, fmt: x => (x * 100).toFixed(0) + '%', cursor: cur })];
+  };
+  const text = i => `${v.ds[i]}  전략 ${v.st[i].toFixed(2)}  코스피 ${v.kp[i].toFixed(2)}  전략 낙폭 ${(v.dd[i] * 100).toFixed(1)}%`;
+  const rd = i => { cur = i; draw(); document.getElementById('eqRead').textContent = text(i); };
+  const reset = () => { cur = null; draw(); document.getElementById('eqRead').textContent = text(v.ds.length - 1); };
+  reset(); redraws.push(reset);
+  hover(cv, () => ch[0], rd); hover(dv, () => ch[1], rd);
+  segButtons(document.getElementById('eqSeg'), [[3, '3년'], [5, '5년'], [10, '10년'], [0, '전체']], STATE.eqRange, x => { STATE.eqRange = x; reset(); });
 }
 
 function renderWeights() {
-  const H = J.weights_hist, n0 = Math.max(0, H.dates.length - 48), dates = H.dates.slice(n0);
-  const cv = document.getElementById('whCv');
+  const H = J.weights_hist, cv = document.getElementById('whCv'); let cur = null, ch, n0, dates;
+  document.getElementById('whLegend').innerHTML = KEYS.map(k => `<span><i style="background:${col(k)}"></i>${SHORT[k]}</span>`).join('') + '<span class="meta">빈 곳 = 현금</span>';
   const draw = () => {
-    const [g, W, Hh] = setupCanvas(cv); const L = 40, R = 8, T = 8, B = 20, n = dates.length;
-    const sums = dates.map((_, i) => KEYS.reduce((s, k) => s + H[k][n0 + i], 0)); const top = Math.max(1, ...sums);
-    const bw = (W - L - R) / n, Y = v => T + (Hh - T - B) * (1 - v / top);
-    g.font = '11px ' + css('--f-mono'); g.fillStyle = css('--muted'); g.strokeStyle = css('--line');
-    for (let v = 0; v <= top + 1e-9; v += 0.5) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.textAlign = 'right'; g.fillText((v * 100) + '%', L - 4, Y(v) + 4); }
+    const sm = narrow(), months = sm ? 24 : 48; n0 = Math.max(0, H.dates.length - months); dates = H.dates.slice(n0);
+    document.getElementById('whTitle').textContent = `월말 비중 기록 (최근 ${months}개월, 코스피는 판정 거르기 전)`;
+    const [g, W, Hh] = setupCanvas(cv, sm ? 190 : 210), fs = sm ? 10 : 11; const L = 38, R = 6, T = 6, B = fs + 8, n = dates.length;
+    const sums = dates.map((_, i) => KEYS.reduce((s, k) => s + H[k][n0 + i], 0)); const top = Math.max(1, Math.ceil(Math.max(...sums) * 2) / 2);
+    const bw = (W - L - R) / n, Y = x => T + (Hh - T - B) * (1 - x / top);
+    g.font = `${fs}px ${css('--f-mono')}`; g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+    for (let x = 0; x <= top + 1e-9; x += 0.5) { const y = Math.round(Y(x)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.textAlign = 'right'; g.fillText((x * 100) + '%', L - 4, y + fs / 3); }
+    if (cur != null) { g.fillStyle = css('--faint'); g.fillRect(L + cur * bw, T, bw, Hh - T - B); }
     dates.forEach((d, i) => {
       let acc = 0; KEYS.forEach(k => { const w = H[k][n0 + i]; if (w > 0) { g.fillStyle = col(k); g.fillRect(L + i * bw + 1, Y(acc + w), Math.max(1, bw - 2), Y(acc) - Y(acc + w)); acc += w; } });
-      if (d.slice(5, 7) === '01' && (W > 500 || +d.slice(0, 4) % 2 === 0)) { g.fillStyle = css('--muted'); g.textAlign = 'center'; g.fillText(d.slice(0, 4), L + i * bw + bw / 2, Hh - 5); }
+      const m = d.slice(5, 7);
+      if (m === '01' || (sm && m === '07')) { g.fillStyle = css('--muted'); g.textAlign = 'center'; g.fillText(m === '01' ? d.slice(0, 4) : '7월', L + i * bw + bw / 2, Hh - 4); }
     });
-    return { idx: px => Math.max(0, Math.min(n - 1, Math.floor((px - L) / bw))) };
+    ch = { idx: px => Math.max(0, Math.min(n - 1, Math.floor((px - L) / bw))) };
   };
-  let ch = draw(); window.addEventListener('resize', () => { ch = draw(); });
-  const rd = i => { const j = n0 + i; document.getElementById('whRead').textContent = `${dates[i]}  ` + KEYS.map(k => `${SHORT[k]} ${pct(H[k][j])}`).join('  ') + `  합계 ${pct(KEYS.reduce((s, k) => s + H[k][j], 0))}`; };
-  hover(cv, () => ch, rd); rd(dates.length - 1);
+  const text = i => { const j = n0 + i; return `${dates[i]}  ` + KEYS.map(k => `${SHORT[k]} ${pct(H[k][j])}`).join('  ') + `  합계 ${pct(KEYS.reduce((s, k) => s + H[k][j], 0))}`; };
+  const rd = i => { cur = i; draw(); document.getElementById('whRead').textContent = text(i); };
+  const reset = () => { cur = null; draw(); document.getElementById('whRead').textContent = text(dates.length - 1); };
+  reset(); redraws.push(reset); hover(cv, () => ch, rd);
 }
+
+let rzT = null, lastW = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === lastW) return;   // 휴대폰에서 주소창이 접힐 때(높이만 바뀜)는 다시 그리지 않음
+  lastW = window.innerWidth; clearTimeout(rzT); rzT = setTimeout(() => redraws.forEach(f => f()), 120);
+});
 
 function renderMetrics() {
   const M = J.metrics, tp = M.train_period;
   const rows = [[`학습 ${tp[0].slice(0, 4)}~${tp[1].slice(0, 4)}`, M.train], [`검증 ${M.test_from.slice(0, 4)}~`, M.test], ['전체 2005~', M.full], ['(비교) 코스피 보유 2005~', M.kospi_full]];
-  document.querySelector('#mTable tbody').innerHTML = rows.map(([n, m]) => `<tr><td>${n}</td><td class="num">${pct(m.cagr)}</td><td class="num">${pct(m.mdd)}</td><td class="num">${m.calmar ?? '-'}</td><td class="num">${m.sharpe}</td></tr>`).join('');
+  document.querySelector('#mTable tbody').innerHTML = rows.map(([n, m]) => `<tr><td>${n}</td><td class="num">${pct(m.cagr)}</td><td class="num">${pct(m.mdd)}</td><td class="num">${m.calmar ?? '-'}</td><td class="num hs">${m.sharpe}</td></tr>`).join('');
 }
 
 async function load() {
@@ -287,7 +369,7 @@ async function load() {
     J = await r.json();
   } catch (e) { err.textContent = '자료를 불러오지 못했습니다: ' + e.message; err.hidden = false; return; }
   document.getElementById('source').innerHTML = `미국 자산·환율 <b>${J.asof_us}</b> 종가, 코스피 <b>${J.asof_kospi}</b> 종가 기준 · 자료: Yahoo Finance(SPY·TLT·GLD 수정주가, KRW=X), 코스피 일봉 · 계산 ${new Date(J.updated).toLocaleString('ko-KR')}`;
-  renderTodo(); renderAssets(); renderEquity(); renderWeights(); renderMetrics();
+  renderTodo(); renderAssets(); segButtons(document.getElementById('assetSeg'), [[1, '1년'], [3, '3년']], STATE.assetRange, x => { STATE.assetRange = x; redraws.slice(0, 4).forEach(f => f()); }); renderEquity(); renderWeights(); renderMetrics();
 }
 document.getElementById('reloadBtn').addEventListener('click', () => location.reload());
 load();
