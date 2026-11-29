@@ -1,3 +1,3 @@
 set -e
 mkdir -p lab/out
-python lab/probe_pmi.py
+python lab/fetch_multi.py
