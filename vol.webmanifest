@@ -1,0 +1,23 @@
+{
+ "name": "코스피 변동성 사이징",
+ "short_name": "코스피 변동성",
+ "start_url": "vol.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#10151D",
+ "theme_color": "#18212E",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "icons/vol-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/vol-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
