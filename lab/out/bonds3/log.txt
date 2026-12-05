@@ -1,0 +1,27 @@
+OK atl_21873SAB4_bond.txt 200 7304
+OK atl_21873SAB4_hist.txt 200 1151
+OK atl_21873SAB4_spr.txt 200 301
+OK atl_21873SAB4_page.txt 200 94860
+OK atl_21873SAC2_bond.txt 200 7395
+OK atl_21873SAC2_hist.txt 200 1156
+OK atl_21873SAC2_spr.txt 200 301
+OK atl_21873SAC2_page.txt 200 96872
+OK atl_21873SAG3_bond.txt 200 7956
+OK atl_21873SAG3_hist.txt 200 1152
+OK atl_21873SAG3_spr.txt 200 301
+OK atl_21873SAG3_page.txt 200 100434
+OK atl_v1.txt 200 13210
+OK atl_curves_us.txt 200 33181
+OK atl_etf_hyg.txt 200 1193
+FAIL atl_bondetf.html https://atlantisdatasolutions.com/bond-etf-yields HTTP Error 404: Not Found <!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.d
+OK stooq_hyg.csv 200 796
+OK stooq_ief.csv 200 796
+FAIL fred_hy.csv https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2&cosd=2025-01-01 The read operation timed out 
+FAIL y_hyg.json https://query2.finance.yahoo.com/v8/finance/chart/HYG?period1=1735689600&period2=1796558950&interval=1d HTTP Error 429: Too Many Requests Too Many Requests
+
+FAIL y_ief.json https://query2.finance.yahoo.com/v8/finance/chart/IEF?period1=1735689600&period2=1796558950&interval=1d HTTP Error 429: Too Many Requests Too Many Requests
