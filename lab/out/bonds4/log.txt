@@ -1,0 +1,11 @@
+OK hyg_now.csv 200 1674695
+OK hyg_20251031.csv 200 1674713
+OK hyg_20260430.csv 200 1674713
+OK hyg_20260930.csv 200 1674713
+OK hyg_20261203.csv 200 1674713
+OK nq_HYG.json 200 50695
+OK nq_IEI.json 200 52436
+OK nq_IEF.json 200 50743
+OK nq_SHY.json 200 50295
+OK nq_JNK.json 200 50333
+FAIL alfred_hy.csv https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=BAMLH0A0HYM2 The read operation timed out
