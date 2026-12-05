@@ -1,0 +1,3780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bond Lookup by CUSIP & ISIN | Atlantis Data Solutions</title>
+
+    
+    <script id="atl-traffic-entry">
+/* Capture only the arrival origin, before deferred scripts or internal navigation. */
+(function () {
+  'use strict';
+  if (/bot|crawl|spider|slurp|google-inspectiontool/i.test(navigator.userAgent || '')) return;
+  var excluded = /^\/(ops|admin|auth|account|login|logout|register|checkout|manage-subscription|auction-newsletter|portfolio|bond-portfolio|predictor|financial-data-prep|api\/|v1\/|static\/|embed\/|oembed|health|robots|sitemap|webhook)/;
+  if (window.top !== window.self || navigator.webdriver || excluded.test(location.pathname) ||
+      new URLSearchParams(location.search).has('__traffic_test') || new URLSearchParams(location.search).has('k')) return;
+  var key = 'atl_visit_entry_v1', entry = null;
+  function valid(value, at) {
+    return value && value.version === 1 && ['referral','direct','unknown'].indexOf(value.kind) !== -1 &&
+      typeof value.referrer === 'string' && value.referrer.length <= 300 &&
+      Number.isFinite(value.started_at) && Number.isFinite(value.seen_at) &&
+      value.started_at <= value.seen_at && at >= value.seen_at && at - value.seen_at <= 1800000 &&
+      at - value.started_at <= 86400000;
+  }
+  function capture() {
+    var now = Date.now(), stored = null, ref = '', kind = 'unknown', own = false, first = '', prior = '', kept = true, same = false;
+    try { stored = JSON.parse(sessionStorage.getItem(key)); } catch (_) { kept = false; }
+    entry = valid(stored, now) ? stored : null;
+    /* A tab left idle past the visit window starts a new visit with no arrival source. Its own earlier
+       arrival is kept beside the new record (never as its source), so the report can say what such visits are. */
+    if (!entry && stored && stored.version === 1) {
+      if (stored.kind === 'direct') prior = 'direct';
+      else if (stored.kind === 'referral' && typeof stored.referrer === 'string') prior = stored.referrer;
+      else if (typeof stored.prior === 'string') prior = stored.prior;
+      if (prior.length > 300) prior = '';
+    }
+    try {
+      if (!document.referrer) kind = 'direct';
+      else {
+        var url = new URL(document.referrer);
+        if (url.protocol === 'https:' || url.protocol === 'http:') {
+          var internal = url.hostname === location.hostname || /(^|\.)atlantisdatasolutions\.com$/i.test(url.hostname);
+          if (!internal) { kind = 'referral'; ref = url.origin; }
+          else { own = true; same = url.pathname === location.pathname; first = (url.pathname.split('/')[1] || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24); }
+        }
+      }
+    } catch (_) {}
+    if (kind === 'referral' || !entry) {
+      entry = {version:1,kind:kind,referrer:ref,started_at:now,seen_at:now};
+      /* Only the first path part of our own referring page (a section name), and the tab's earlier arrival. */
+      if (kind === 'unknown') { if (own) { entry.first = first; if (same) entry.same = true; } if (prior) entry.prior = prior; }
+    }
+    entry.seen_at = now;
+    try { entry.nav = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (_) {}
+    try { sessionStorage.setItem(key, JSON.stringify(entry)); } catch (_) { kept = false; }
+    if (!kept) entry.store = false;
+  }
+  window.__atlTrafficEntry = function () {
+    if (!entry && !document.prerendering) capture();
+    return entry && valid(entry, Date.now()) ? entry : null;
+  };
+  /* A page the browser loaded ahead of the click is recorded when the visitor actually opens it. */
+  if (document.prerendering) document.addEventListener('prerenderingchange', function () { if (!entry) capture(); }, {once: true});
+  else capture();
+})();
+</script>
+    
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YF9RRH2MCV"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-YF9RRH2MCV');
+    </script>
+    <!-- Microsoft Advertising UET tag (ti=97252670) -->
+    <script>(function(w, d, t, u, o) {w[u] = w[u] || [], o.ts = (new Date).getTime();var n = d.createElement(t);n.src = "https://bat.bing.net/bat.js?ti=" + o.ti + ("uetq" != u ? "&q=" + u : ""),n.async = 1, n.onload = n.onreadystatechange = function() {var s = this.readyState;s && "loaded" !== s && "complete" !== s ||(o.q = w[u], w[u] = new UET(o), w[u].push("pageLoad"),n.onload = n.onreadystatechange = null)};var i = d.getElementsByTagName(t)[0];i.parentNode.insertBefore(n, i);})(window, document, "script", "uetq", {ti: "97252670",enableAutoSpaTracking: true});</script>
+    <!-- View limit check (works with Cloudflare cache) -->
+    <script>
+    (function(){
+        var p = window.location.pathname;
+        var exemptPaths = [
+            '/pricing', '/login', '/logout', '/register', '/account',
+            '/manage-subscription', '/contact', '/about', '/api',
+            '/privacy-policy', '/terms-of-service'
+        ];
+        if(exemptPaths.indexOf(p)!==-1 || p.indexOf('/checkout/')===0 || p==='/api/prices' || p.indexOf('/api/prices/')===0) return;
+        fetch('/api/view-check', {method:'POST', credentials:'same-origin'})
+        .then(function(r){return r.json()})
+        .then(function(d){
+            if(!d.allowed) window.location.href='/pricing?reason=view_limit';
+        }).catch(function(){});
+    })();
+    </script>
+
+    <!-- SEO Meta Tags -->
+    
+    
+    <meta name="description" content="Look up bonds by CUSIP, ISIN, FIGI or issuer. Explore available prices, yields, coupons and maturities, plus stock fundamentals and yield curves.">
+    
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://atlantisdatasolutions.com/">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="apple-touch-icon" href="/static/logo.svg">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://atlantisdatasolutions.com/">
+    <meta property="og:title" content="Bond Lookup by CUSIP & ISIN | Atlantis Data Solutions">
+    <meta property="og:description" content="Look up bonds by CUSIP, ISIN, FIGI or issuer. Explore available prices, yields, coupons and maturities, plus stock fundamentals and yield curves.">
+    <meta property="og:site_name" content="Atlantis Data Solutions">
+    <meta property="og:image" content="https://atlantisdatasolutions.com/static/logo.svg">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Bond Lookup by CUSIP & ISIN | Atlantis Data Solutions">
+    <meta name="twitter:description" content="Look up bonds by CUSIP, ISIN, FIGI or issuer. Explore available prices, yields, coupons and maturities, plus stock fundamentals and yield curves.">
+
+    <!-- Additional SEO -->
+    
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": "https://atlantisdatasolutions.com/#webpage",
+    "name": "Atlantis Data Solutions",
+    "url": "https://atlantisdatasolutions.com",
+    "description": "Bond lookup by CUSIP, ISIN, FIGI or issuer, with available bond prices, yields, coupons and maturities, stock fundamentals and yield curves.",
+    "potentialAction": [
+        {
+            "@type": "SearchAction",
+            "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://atlantisdatasolutions.com/bond-lookup?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+        }
+    ]
+}
+</script>
+
+
+    <!-- Organization Schema (all pages) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Atlantis Data Solutions",
+        "url": "https://atlantisdatasolutions.com",
+        "logo": "https://atlantisdatasolutions.com/static/logo.svg",
+        "description": "Free financial data for 10,000+ companies across the US, Europe, South Korea, New Zealand, and China, with specialist bond and yield curve data. Access P/E ratios, revenue, balance sheets, income statements, bond yields, sovereign and corporate yield curves, and historical data from SEC, ESEF, DART, and CSRC filings.",
+        "contactPoint": {
+            "@type": "ContactPoint",
+            "email": "feedback@atlantisdatasolutions.com",
+            "contactType": "customer service"
+        },
+        "sameAs": []
+    }
+    </script>
+
+    <!-- WebSite identity and supported search action -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Atlantis Data Solutions",
+        "url": "https://atlantisdatasolutions.com",
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://atlantisdatasolutions.com/bond-lookup?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
+
+    
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-wrapper {
+            padding: 0 20px;
+            flex: 1;
+        }
+
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .header-title {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        header h1 {
+            font-size: 1.8em;
+        }
+
+        header h1 a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .header-source {
+            color: #95a5a6;
+            font-size: 0.8em;
+            margin-top: 3px;
+        }
+
+        .auth-nav {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .auth-nav a {
+            color: #bdc3c7;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .auth-nav a:hover {
+            color: white;
+        }
+
+        .auth-nav .user-email {
+            color: #3498db;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0;
+            margin-top: 12px;
+        }
+
+        nav > a, nav > .nav-dropdown {
+            flex-shrink: 0;
+        }
+
+        nav > a {
+            color: white;
+            text-decoration: none;
+            font-size: 0.88em;
+            font-weight: 500;
+            padding: 8px 14px;
+            transition: background 0.2s;
+            border-radius: 4px;
+        }
+
+        nav > a:hover {
+            background: rgba(255,255,255,0.1);
+            text-decoration: none;
+        }
+
+        .nav-dropdown {
+            position: relative;
+        }
+
+        .nav-dropdown-toggle {
+            color: white;
+            font-size: 0.88em;
+            font-weight: 500;
+            padding: 8px 14px;
+            cursor: pointer;
+            display: inline-block;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .nav-dropdown-toggle:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .nav-dropdown-toggle .chevron {
+            font-size: 0.7em;
+            margin-left: 2px;
+            opacity: 0.6;
+        }
+
+        .nav-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            min-width: 170px;
+            padding: 6px 0;
+            z-index: 100;
+        }
+
+        .nav-dropdown:hover .nav-dropdown-menu,
+        .nav-dropdown.open .nav-dropdown-menu {
+            display: block;
+        }
+
+        .nav-dropdown-menu a {
+            display: block;
+            padding: 8px 18px;
+            color: #2c3e50;
+            text-decoration: none;
+            font-size: 0.85em;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        .nav-dropdown-menu a:hover {
+            background: #f0f4f8;
+            color: #3498db;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+
+        /* Flash messages */
+        .flash-messages {
+            max-width: 1200px;
+            margin: 0 auto 20px;
+            padding: 0 20px;
+        }
+
+        .flash-message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .flash-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .flash-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .flash-message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .flash-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        /* Footer styles */
+        footer {
+            background-color: #2c3e50;
+            color: #bdc3c7;
+            padding: 30px 20px;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+
+        .footer-section {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .footer-section h4 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 8px;
+        }
+
+        .footer-links a {
+            color: #bdc3c7;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .footer-links a:hover {
+            color: #3498db;
+        }
+
+        .footer-contact {
+            font-size: 0.9em;
+            line-height: 1.8;
+        }
+
+        .footer-contact a {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 20px auto 0;
+            padding-top: 20px;
+            border-top: 1px solid #34495e;
+            text-align: center;
+            font-size: 0.85em;
+        }
+
+
+        @media (max-width: 768px) {
+            .header-top {
+                justify-content: center;
+                margin-bottom: 15px;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-section {
+                min-width: 100%;
+            }
+
+            nav {
+                flex-wrap: wrap;
+                gap: 0;
+            }
+
+            nav > a {
+                font-size: 0.82em;
+                padding: 6px 10px;
+            }
+
+            .nav-dropdown-toggle {
+                font-size: 0.82em;
+                padding: 6px 10px;
+            }
+
+            .nav-dropdown-menu {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                transform: none;
+            }
+        }
+
+        /* Region Navigation */
+        .bond-navigation > button.nav-dropdown-toggle {
+            border: 0;
+            background: transparent;
+            font-family: inherit;
+        }
+        @media (max-width: 768px) {
+            .bond-navigation > button.nav-dropdown-toggle { min-height: 44px; }
+            .bond-navigation:not(.open) .nav-dropdown-menu { display: none; }
+            .bond-navigation .nav-dropdown-menu {
+                position: fixed;
+                left: 12px;
+                right: 12px;
+                top: var(--bond-menu-top, 160px);
+                width: auto;
+                min-width: 0;
+                max-height: calc(100dvh - var(--bond-menu-top, 160px) - 12px);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+            .bond-navigation .nav-dropdown-menu a {
+                min-height: 44px;
+                display: flex;
+                align-items: center;
+                white-space: normal;
+            }
+        }
+
+        .region-nav {
+            background: #1a252f;
+            text-align: center;
+            padding: 0;
+            border-bottom: 1px solid #34495e;
+        }
+        .region-nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            gap: 0;
+        }
+        .region-nav a {
+            color: #8e9eab;
+            text-decoration: none;
+            padding: 8px 18px;
+            font-size: 0.85em;
+            font-weight: 500;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+        }
+        .region-nav a:hover {
+            color: white;
+            background: rgba(255,255,255,0.05);
+        }
+        .region-nav a.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        @media (max-width: 700px) {
+            .region-nav-inner {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0;
+            }
+            .region-nav a {
+                padding: 8px 4px;
+                font-size: 0.72em;
+                text-align: center;
+                line-height: 1.2;
+            }
+        }
+    </style>
+    
+<style>
+    .home-intro { border-top: 3px solid #3498db; padding: 16px 20px; }
+    .home-intro h1 { margin: 0 0 5px; color: #24384b; font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.2; }
+    .home-description { margin: 0 0 12px; color: #526170; font-size: 0.85em; line-height: 1.45; }
+    .home-search-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+    .home-search-col { min-width: 0; display: flex; align-items: center; gap: 10px; }
+    .home-search-label { font-weight: 700; color: #2c3e50; font-size: 0.8em; white-space: nowrap; }
+    .home-search-col .bond-search-form, .home-search-col .search-container { flex: 1; min-width: 0; }
+    .home-company-search { padding-left: 20px; border-left: 1px solid #e5ebef; }
+    .home-intro a, .home-guide a { color: #1c6595; text-decoration: underline; text-underline-offset: 3px; }
+    .home-section-title { margin: 0; font-size: 1.15em; color: #2c3e50; }
+    .home-section-description { margin: 6px 0 0; color: #526170; font-size: 0.85em; }
+    .home-guide-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 18px; }
+    .home-guide h3 { margin: 0 0 8px; font-size: 0.95em; color: #2c3e50; }
+    .home-guide p { margin: 0; font-size: 0.85em; line-height: 1.7; color: #526170; }
+    .home-intro a:focus-visible, .home-guide a:focus-visible, .bond-search-form button:focus-visible { outline: 2px solid #1c6595; outline-offset: 3px; }
+    @media (max-width: 768px) {
+        .home-search-grid, .home-guide-grid { grid-template-columns: 1fr; gap: 20px; }
+        .home-search-col { display: block; }
+        .home-search-label { display: block; margin-bottom: 6px; }
+        .home-company-search { padding-left: 0; border-left: 0; }
+    }
+
+    .side-by-side {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    .region-col {
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        overflow: hidden;
+        background: white;
+    }
+
+    .region-header {
+        padding: 8px 12px;
+        font-weight: 700;
+        font-size: 0.9em;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .region-header a {
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .region-header a:hover {
+        text-decoration: underline;
+    }
+
+    .region-header.us {
+        background: #e8edf2;
+        color: #2c3e50;
+    }
+
+    .region-header.eu {
+        background: #e8f0fe;
+        color: #1a3a5c;
+    }
+
+    .region-header.kr {
+        background: #fef3e8;
+        color: #5c3a1a;
+    }
+
+    .region-header.nz {
+        background: #e8fee8;
+        color: #1a5c2e;
+    }
+
+    .region-header.cn {
+        background: #fee8e8;
+        color: #5c1a1a;
+    }
+
+    .table-scroll {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .compare-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78em;
+    }
+
+    .compare-table thead th {
+        background: #f8f9fa;
+        padding: 6px 8px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.85em;
+        color: #666;
+        border-bottom: 2px solid #e9ecef;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .compare-table thead th.rank {
+        text-align: center;
+        width: 30px;
+    }
+
+    .compare-table thead th.val {
+        text-align: right;
+    }
+
+    .compare-table tbody td {
+        padding: 5px 8px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .compare-table tbody tr:nth-child(even) {
+        background: #f8f9fa;
+    }
+
+    .compare-table tbody tr:hover {
+        background: #e8f4f8;
+    }
+
+    .compare-table td.rank {
+        text-align: center;
+        color: #95a5a6;
+        font-size: 0.9em;
+    }
+
+    .compare-table td.name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 150px;
+    }
+
+    .compare-table td.name a {
+        text-decoration: none;
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    .compare-table td.name a:hover {
+        text-decoration: underline;
+    }
+
+    .compare-table td.val {
+        text-align: right;
+        font-family: 'SF Mono', Consolas, monospace;
+        font-size: 0.95em;
+        white-space: nowrap;
+    }
+
+    .view-all {
+        display: block;
+        text-align: center;
+        padding: 8px;
+        font-size: 0.8em;
+        color: #3498db;
+        text-decoration: none;
+        border-top: 1px solid #f0f0f0;
+    }
+
+    .view-all:hover {
+        text-decoration: underline;
+        background: #f8f9fa;
+    }
+
+    @media (max-width: 1024px) {
+        .side-by-side {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 600px) {
+        .side-by-side {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .home-top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 12px;
+        gap: 12px;
+    }
+
+    .home-rankings-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+    .home-top-bar .home-section-title { margin: 0; padding: 0; border: 0; font-size: 1.05em; white-space: nowrap; }
+    .home-top-bar .home-section-description { margin: 0; font-size: 0.8em; }
+
+    .top-right {
+        margin-left: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+    }
+
+    @media (max-width: 900px) { .top-right { margin-left: 0; } }
+    @media (max-width: 600px) { .home-top-bar .home-section-title { white-space: normal; } }
+
+    .currency-toggle {
+        display: flex;
+        gap: 0;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .currency-toggle button {
+        padding: 5px 14px;
+        border: none;
+        background: white;
+        font-size: 0.8em;
+        font-weight: 600;
+        cursor: pointer;
+        color: #7f8c8d;
+        transition: all 0.15s;
+    }
+
+    .currency-toggle button.active {
+        background: #2c3e50;
+        color: white;
+    }
+
+    .currency-toggle button:not(.active):hover {
+        background: #f0f0f0;
+    }
+
+    .last-updated {
+        color: #788590;
+        font-size: 0.72em;
+        margin: 0;
+    }
+
+    #companySearch {
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 0.9em;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    #companySearch:focus {
+        outline: none;
+        border-color: #3498db;
+    }
+
+    .search-container { position: relative; }
+    .home-bond-combobox { flex: 1; min-width: 0; }
+    .home-bond-combobox #homeBondSearch { width: 100%; }
+
+    .bond-search-form {
+        display: flex;
+        gap: 6px;
+        margin-top: 0;
+    }
+
+    #homeBondSearch {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 14px;
+        font-size: 0.9em;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    #homeBondSearch:focus {
+        outline: none;
+        border-color: #3498db;
+    }
+
+    .bond-search-form button {
+        padding: 10px 14px;
+        background: #2c3e50;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.8em;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .bond-search-form button:hover { background: #1a252f; }
+
+    /* Phone: the button drops under the box so the placeholder is not cut. */
+    @media (max-width: 600px) {
+        .bond-search-form { flex-wrap: wrap; }
+        .home-bond-combobox { flex: 1 1 100%; }
+        .bond-search-form button { width: 100%; }
+    }
+
+    .home-search-results {
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        background: #fff;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        margin-top: 4px;
+        max-height: 340px;
+        overflow-y: auto;
+        z-index: 60;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    }
+
+    .home-search-results[hidden] { display: none; }
+    .home-search-message { padding: 10px 12px; color: #526170; font-size: .8rem; }
+
+    .sr-item {
+        display: flex; align-items: baseline; gap: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #f2f2f2;
+        font-size: 0.85em;
+        text-decoration: none !important;
+    }
+
+    .sr-item:last-child { border-bottom: none; }
+    .sr-item:hover, .sr-item.active { background: #f0f7ff; }
+    .sr-tk { font-weight: 700; color: #2c3e50; min-width: 58px; }
+    .sr-nm { flex: 1; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sr-ct { color: #7f8c8d; font-size: 0.85em; white-space: nowrap; }
+
+    .home-popular { padding: 16px 20px 10px; }
+    .home-popular[hidden] { display: none; }
+    .home-popular #homePopularHeading { font-size: .95rem; margin: 0 0 12px; padding: 0; border: 0; }
+    .home-popular-scroll { overflow-x: auto; }
+    .home-popular-table { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; margin: 0; font-size: .79rem; }
+    .home-popular-table th, .home-popular-table td { padding: 10px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid #edf1f5; }
+    .home-popular-table th { background: #f6f8fa; color: #627181; font-size: .7rem; font-weight: 600; }
+    .home-popular-table th:first-child { width: 47%; }
+    .home-popular-table th:nth-child(2) { width: 17%; }
+    .home-popular-table th:nth-child(3) { width: 11%; }
+    .home-popular-table th:nth-child(4) { width: 15%; }
+    .home-popular-table th:nth-child(5) { width: 10%; }
+    .home-popular-table td { color: #33485a; font-variant-numeric: tabular-nums; }
+    .home-popular-table tbody tr:last-child td { border-bottom: 0; }
+    .home-popular-table tbody tr:hover { background: #f8fafc; }
+    .home-popular-table a { color: #254e70; text-decoration: none; }
+    .home-popular-table a:hover { text-decoration: underline; }
+    .popular-bond-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .home-popular-table .popular-bond-unavailable { color: #788590; font-size: .7rem; }
+    @media (max-width: 600px) {
+        .sr-ct { display: none; }
+        .home-popular { padding: 14px 12px 8px; }
+        .home-popular-table th:first-child { width: 40%; }
+        .home-popular-table th:nth-child(2) { width: 20%; }
+        .home-popular-table th:nth-child(3) { width: 12%; }
+        .home-popular-table th:nth-child(4) { width: 17%; }
+        .home-popular-table th:nth-child(5) { width: 11%; }
+    }
+</style>
+
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="header-top">
+                <div class="auth-nav">
+                    <span class="auth-out">
+                        <a href="/login">Log In</a>
+                        <a href="/register">Sign Up</a>
+                    </span>
+                    <span class="auth-in" style="display:none">
+                        <a href="/account">Account</a>
+                        <a href="/logout">Log Out</a>
+                    </span>
+                    <script>
+                    // Pages are edge-cached (so the server-rendered header is the logged-out
+                    // version); correct it client-side from a no-cache auth check.
+                    document.addEventListener('DOMContentLoaded', function(){
+                        fetch('/api/auth-state').then(function(r){return r.json();}).then(function(d){
+                            if(d && d.logged_in){
+                                document.querySelectorAll('.auth-in').forEach(function(e){e.style.display='';});
+                                document.querySelectorAll('.auth-out').forEach(function(e){e.style.display='none';});
+                            }
+                        }).catch(function(){});
+                    });
+                    </script>
+                </div>
+            </div>
+            <div class="header-title">
+                <a href="/" class="site-logo" style="display:inline-block; font-size:2em; font-weight:bold; color:inherit; text-decoration:none;">Atlantis Data Solutions</a>
+                <p class="header-source">Data sourced directly from official filings</p>
+            </div>
+            <nav>
+                <a href="/">Home</a>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Rankings <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/rankings">Market Cap</a>
+                        <a href="/revenue-rankings">Revenue</a>
+                        <a href="/net-income-rankings">Net Income</a>
+                        <a href="/free-cash-flow-rankings">Free Cash Flow</a>
+                        <a href="/total-assets-rankings">Total Assets</a>
+                        <a href="/equity-rankings">Equity</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Ratios <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <!-- <a href="/metric/pe">P/E Ratio</a> disabled - bad data -->
+                        <a href="/metric/ps">P/S Ratio</a>
+                        <a href="/metric/peg">PEG Ratio</a>
+                        <a href="/metric/roe">ROE</a>
+                        <a href="/metric/roa">ROA</a>
+                        <a href="/metric/roic">ROIC</a>
+                        <a href="/metric/operating-margin">Operating Margin</a>
+                        <a href="/metric/net-margin">Net Margin</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Analysis <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/earnings-calendar">Earnings Calendar</a>
+                        <a href="/earnings-quality">Earnings Quality</a>
+                        <a href="/revenue-growth">Revenue Growth</a>
+                        <a href="/stock-performance">Stock Performance</a>
+                        <a href="/correlations">Correlations</a>
+                        <a href="/compare/market-summary">Market Summary</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Screeners <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/screener">US Stocks</a>
+                        <a href="/europe/screener">European Stocks</a>
+                        <a href="/japan/screener">Japanese Stocks</a>
+                        <a href="/south_korea/screener">South Korean Stocks</a>
+                        <a href="/taiwan/screener">Taiwanese Stocks</a>
+                        <a href="/brazil/screener">Brazilian Stocks</a>
+                        <a href="/china/screener">Chinese Stocks</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Tools <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/portfolio">Portfolio Tracker</a>
+                        <a href="/bond-portfolio">Bond Portfolio Tracker</a>
+                        <a href="/compare">Compare Companies</a>
+                        <a href="/bubble-chart-screener">Bubble Chart Screener</a>
+                        <a href="/company-cross-plot">Company Cross Plot</a>
+                        <a href="/sector-benchmarks">Sector Benchmarks</a>
+                        <a href="/backtester">Strategy Backtester</a>
+                        <a href="/financial-data-prep">Data Prep</a>
+                        <a href="/ticker-mapping">Ticker Mapping</a>
+                        <a href="/arbitrage">Cross-Listing Arbitrage</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown bond-navigation">
+                    <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="bondNavMenu">Bonds <span class="chevron">&#9662;</span></button>
+                    <div class="nav-dropdown-menu" id="bondNavMenu">
+                        <a href="/yield-curves">Yield Curves</a>
+                        <a href="/swap-curves">Swap Curves</a>
+                        <a href="/treasury-auctions">Treasury Auctions</a>
+                        <a href="/bond-etfs">Bond ETF Yields</a>
+                        <a href="/bond-lookup">Bond Lookup</a>
+                        <a href="/bonds/rankings">Bond Rankings</a>
+                        <a href="/bond-issuers">Bond Search by Issuer</a>
+                        <a href="/bond-portfolio">Bond Portfolio Tracker</a>
+                        <a href="/bond-market-update">Bond Market Update</a>
+                        <a href="/rate-history">Rate History (Month-End)</a>
+                        <a href="/corporate-bond-curves">Company-Specific Curves</a>
+                        <a href="/international-corporate-curves">International Corporate Curves</a>
+                        <a href="/agency-mbs-yield-curve">Agency MBS Yield Curve</a>
+                        <a href="/state-yield-curves">US State Muni Curves</a>
+                        <a href="/sovereign-yield-curves">Sovereign Curves (74 Countries)</a>
+                        <a href="/currency-forwards">Currency Forward Pricer</a>
+                        <a href="/par-to-spot">Par → Spot Bootstrap Tool</a>
+                    </div>
+                </div>
+                <a href="/banking">Banking</a>
+                <a href="/etfs/">ETFs</a>
+                <a href="/api" id="apiNav">API</a>
+                <a href="/excel" id="excelPluginNav">Excel Plugin</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Region Navigation -->
+    <div class="region-nav">
+        <div class="region-nav-inner">
+            <a href="/" class="active">&#127482;&#127480; United States</a>
+            <a href="/europe/" class="">&#127466;&#127482; Europe</a>
+            <a href="/south_korea/" class="">&#127472;&#127479; South Korea</a>
+            <a href="/countries" class="">&#127757; All Countries</a>
+        </div>
+    </div>
+
+    
+        
+    
+
+    <div class="page-wrapper">
+        <div class="container">
+            
+            
+<section class="card home-intro" aria-labelledby="home-heading">
+    <h1 id="home-heading">Bond lookup by ISIN, FIGI, issuer or another security identifier</h1>
+    <p class="home-description">Find corporate, government and municipal bonds. Search by identifier or issuer name to explore available prices, yields, coupons and maturity dates.</p>
+    <div class="home-search-grid">
+        <div class="home-search-col">
+            <label class="home-search-label" for="homeBondSearch">Find a bond</label>
+            <form class="bond-search-form" id="homeBondForm" action="/bond-lookup" method="get" role="search">
+                <div class="search-container home-bond-combobox">
+                    <input type="text" id="homeBondSearch" name="q" maxlength="120" autocomplete="off" enterkeyhint="search"
+                           placeholder="Enter details, e.g. Microsoft" role="combobox" aria-autocomplete="list"
+                           aria-expanded="false" aria-controls="homeBondResults"
+                           aria-label="Search bonds by name, issuer, ISIN, FIGI or another security identifier" />
+                    <div id="homeBondResults" class="home-search-results" role="listbox" aria-label="Bond suggestions" hidden></div>
+                </div>
+                <button type="submit">Search bonds</button>
+            </form>
+        </div>
+        <div class="home-search-col home-company-search">
+            <label class="home-search-label" for="companySearch">Research a company</label>
+            <div class="search-container">
+                <input type="text" id="companySearch" placeholder="Company name or stock ticker" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="companyResults" />
+                <div id="companyResults" class="home-search-results" role="listbox" aria-label="Company suggestions" hidden></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="card home-popular" id="homePopularBonds" aria-labelledby="homePopularHeading" hidden>
+    <h2 id="homePopularHeading">Most viewed bonds</h2>
+    <div class="home-popular-scroll" role="region" aria-labelledby="homePopularHeading" tabindex="0">
+        <table class="home-popular-table" aria-labelledby="homePopularHeading">
+            <thead><tr><th scope="col">Bond</th><th scope="col">Identifier</th><th scope="col">Coupon</th><th scope="col">Maturity</th><th scope="col">Currency</th></tr></thead>
+            <tbody id="homePopularList"></tbody>
+        </table>
+    </div>
+</section>
+
+<div class="card">
+    <div class="home-top-bar">
+        <div class="home-rankings-summary">
+            <h2 class="home-section-title">Global stock market rankings</h2>
+            <p class="home-section-description">Explore companies by market capitalisation.</p>
+        </div>
+        <div class="top-right">
+            <div class="currency-toggle">
+                <button id="btnLocal" class="active" onclick="setCurrency('local')">Local</button>
+                <button id="btnUsd" onclick="setCurrency('usd')">$ USD</button>
+            </div>
+            <p class="last-updated">Last updated: December 05, 2026 at 11:41 UTC</p>
+        </div>
+    </div>
+    <div class="side-by-side">
+        <div class="region-col">
+            <div class="region-header us"><a href="/revenue-rankings">&#127482;&#127480; United States</a></div>
+            <div class="table-scroll">
+                <table class="compare-table">
+                    <thead><tr><th class="rank">#</th><th>Company</th><th class="val">Market Cap</th></tr></thead>
+                    <tbody>
+                    
+                    <tr>
+                        <td class="rank">1</td>
+                        <td class="name"><a href="/aapl/summary">Apple</a></td>
+                        <td class="val mcap" data-local="$5.1T" data-usd="5056908156055">$5.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">2</td>
+                        <td class="name"><a href="/googl/summary">Alphabet</a></td>
+                        <td class="val mcap" data-local="$3.5T" data-usd="3515659722434">$3.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">3</td>
+                        <td class="name"><a href="/msft/summary">Microsoft</a></td>
+                        <td class="val mcap" data-local="$3.4T" data-usd="3395181652990">$3.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">4</td>
+                        <td class="name"><a href="/nvda/summary">NVIDIA</a></td>
+                        <td class="val mcap" data-local="$3.3T" data-usd="3331793602757">$3.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">5</td>
+                        <td class="name"><a href="/amzn/summary">Amazon Com</a></td>
+                        <td class="val mcap" data-local="$2.7T" data-usd="2746210639299">$2.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">6</td>
+                        <td class="name"><a href="/spcx/summary">SpaceX</a></td>
+                        <td class="val mcap" data-local="$1.8T" data-usd="1784325941521">$1.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">7</td>
+                        <td class="name"><a href="/meta/summary">Meta Platforms</a></td>
+                        <td class="val mcap" data-local="$1.6T" data-usd="1630846939110">$1.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">8</td>
+                        <td class="name"><a href="/tsla/summary">Tesla</a></td>
+                        <td class="val mcap" data-local="$1.6T" data-usd="1621578993078">$1.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">9</td>
+                        <td class="name"><a href="/avgo/summary">Broadcom</a></td>
+                        <td class="val mcap" data-local="$1.5T" data-usd="1512651279854">$1.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">10</td>
+                        <td class="name"><a href="/ant/summary">Anthropic, PBC</a></td>
+                        <td class="val mcap" data-local="$1.5T" data-usd="1473166729575">$1.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">11</td>
+                        <td class="name"><a href="/lly/summary">Eli Lilly</a></td>
+                        <td class="val mcap" data-local="$1.3T" data-usd="1329508295225">$1.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">12</td>
+                        <td class="name"><a href="/brk-b/summary">Berkshire Hathaway</a></td>
+                        <td class="val mcap" data-local="$1.2T" data-usd="1228036227742">$1.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">13</td>
+                        <td class="name"><a href="/wmt/summary">Walmart</a></td>
+                        <td class="val mcap" data-local="$1.0T" data-usd="1019177712461">$1.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">14</td>
+                        <td class="name"><a href="/mu/summary">Micron Technology</a></td>
+                        <td class="val mcap" data-local="$911.2B" data-usd="911231113361">$911.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">15</td>
+                        <td class="name"><a href="/jpm/summary">JPMorgan Chase</a></td>
+                        <td class="val mcap" data-local="$846.7B" data-usd="846714363834">$846.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">16</td>
+                        <td class="name"><a href="/v/summary">Visa</a></td>
+                        <td class="val mcap" data-local="$805.3B" data-usd="805267554750">$805.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">17</td>
+                        <td class="name"><a href="/amd/summary">Advanced Micro Devices</a></td>
+                        <td class="val mcap" data-local="$727.0B" data-usd="727030238984">$727.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">18</td>
+                        <td class="name"><a href="/xom/summary">Exxon Mobil</a></td>
+                        <td class="val mcap" data-local="$658.8B" data-usd="658835122812">$658.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">19</td>
+                        <td class="name"><a href="/jnj/summary">Johnson &amp; Johnson</a></td>
+                        <td class="val mcap" data-local="$649.4B" data-usd="649444088861">$649.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">20</td>
+                        <td class="name"><a href="/ma/summary">Mastercard</a></td>
+                        <td class="val mcap" data-local="$587.3B" data-usd="587268440598">$587.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">21</td>
+                        <td class="name"><a href="/abbv/summary">AbbVie</a></td>
+                        <td class="val mcap" data-local="$509.7B" data-usd="509736264000">$509.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">22</td>
+                        <td class="name"><a href="/cost/summary">Costco Wholesale Corp</a></td>
+                        <td class="val mcap" data-local="$492.5B" data-usd="492481670400">$492.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">23</td>
+                        <td class="name"><a href="/pltr/summary">Palantir Technologies</a></td>
+                        <td class="val mcap" data-local="$431.0B" data-usd="431027413599">$431.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">24</td>
+                        <td class="name"><a href="/csco/summary">Cisco Systems</a></td>
+                        <td class="val mcap" data-local="$423.9B" data-usd="423852592901">$423.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">25</td>
+                        <td class="name"><a href="/cvx/summary">Chevron</a></td>
+                        <td class="val mcap" data-local="$416.0B" data-usd="416001016057">$416.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">26</td>
+                        <td class="name"><a href="/pg/summary">Procter &amp; Gamble</a></td>
+                        <td class="val mcap" data-local="$411.8B" data-usd="411800501366">$411.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">27</td>
+                        <td class="name"><a href="/ko/summary">Coca Cola</a></td>
+                        <td class="val mcap" data-local="$411.4B" data-usd="411433904654">$411.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">28</td>
+                        <td class="name"><a href="/panw/summary">Palo Alto Networks</a></td>
+                        <td class="val mcap" data-local="$377.7B" data-usd="377725714983">$377.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">29</td>
+                        <td class="name"><a href="/hd/summary">Home Depot</a></td>
+                        <td class="val mcap" data-local="$361.5B" data-usd="361471959450">$361.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">30</td>
+                        <td class="name"><a href="/mrk/summary">Merck &amp; Co.</a></td>
+                        <td class="val mcap" data-local="$360.3B" data-usd="360344857136">$360.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">31</td>
+                        <td class="name"><a href="/ge/summary">GE Aerospace</a></td>
+                        <td class="val mcap" data-local="$349.0B" data-usd="348962645314">$349.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">32</td>
+                        <td class="name"><a href="/unh/summary">Unitedhealth Group</a></td>
+                        <td class="val mcap" data-local="$326.7B" data-usd="326653960412">$326.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">33</td>
+                        <td class="name"><a href="/bac/summary">Bank Of America Corp</a></td>
+                        <td class="val mcap" data-local="$323.8B" data-usd="323844894737">$323.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">34</td>
+                        <td class="name"><a href="/orcl/summary">Oracle</a></td>
+                        <td class="val mcap" data-local="$312.8B" data-usd="312828149081">$312.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">35</td>
+                        <td class="name"><a href="/intc/summary">Intel</a></td>
+                        <td class="val mcap" data-local="$308.6B" data-usd="308642048377">$308.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">36</td>
+                        <td class="name"><a href="/pm/summary">Philip Morris International</a></td>
+                        <td class="val mcap" data-local="$299.5B" data-usd="299479970748">$299.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">37</td>
+                        <td class="name"><a href="/rtx/summary">Rtx</a></td>
+                        <td class="val mcap" data-local="$282.2B" data-usd="282167912236">$282.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">38</td>
+                        <td class="name"><a href="/crwd/summary">CrowdStrike Holdings</a></td>
+                        <td class="val mcap" data-local="$274.9B" data-usd="274859965780">$274.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">39</td>
+                        <td class="name"><a href="/cat/summary">Caterpillar</a></td>
+                        <td class="val mcap" data-local="$267.2B" data-usd="267166547454">$267.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">40</td>
+                        <td class="name"><a href="/ms/summary">Morgan Stanley</a></td>
+                        <td class="val mcap" data-local="$266.2B" data-usd="266248738895">$266.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">41</td>
+                        <td class="name"><a href="/amgn/summary">Amgen</a></td>
+                        <td class="val mcap" data-local="$263.7B" data-usd="263678080818">$263.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">42</td>
+                        <td class="name"><a href="/txn/summary">Texas Instruments</a></td>
+                        <td class="val mcap" data-local="$260.1B" data-usd="260068180158">$260.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">43</td>
+                        <td class="name"><a href="/ibm/summary">International Business Machine</a></td>
+                        <td class="val mcap" data-local="$259.2B" data-usd="259223223035">$259.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">44</td>
+                        <td class="name"><a href="/tmo/summary">Thermo Fisher Scientific</a></td>
+                        <td class="val mcap" data-local="$258.6B" data-usd="258616389422">$258.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">45</td>
+                        <td class="name"><a href="/amat/summary">Applied Materials Inc</a></td>
+                        <td class="val mcap" data-local="$254.8B" data-usd="254808210427">$254.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">46</td>
+                        <td class="name"><a href="/nflx/summary">Netflix</a></td>
+                        <td class="val mcap" data-local="$244.5B" data-usd="244546845072">$244.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">47</td>
+                        <td class="name"><a href="/wfc/summary">Wells Fargo &amp; Company/Mn</a></td>
+                        <td class="val mcap" data-local="$244.1B" data-usd="244080416171">$244.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">48</td>
+                        <td class="name"><a href="/lrcx/summary">Lam Research</a></td>
+                        <td class="val mcap" data-local="$243.9B" data-usd="243913122598">$243.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">49</td>
+                        <td class="name"><a href="/lin/summary">Linde</a></td>
+                        <td class="val mcap" data-local="$243.5B" data-usd="243509800839">$243.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">50</td>
+                        <td class="name"><a href="/anet/summary">Arista Networks</a></td>
+                        <td class="val mcap" data-local="$241.1B" data-usd="241145533571">$241.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">51</td>
+                        <td class="name"><a href="/gs/summary">Goldman Sachs Group</a></td>
+                        <td class="val mcap" data-local="$237.3B" data-usd="237327927665">$237.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">52</td>
+                        <td class="name"><a href="/dis/summary">Walt Disney</a></td>
+                        <td class="val mcap" data-local="$223.9B" data-usd="223922612324">$223.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">53</td>
+                        <td class="name"><a href="/dell/summary">Dell Technologies</a></td>
+                        <td class="val mcap" data-local="$222.9B" data-usd="222852351350">$222.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">54</td>
+                        <td class="name"><a href="/gild/summary">Gilead Sciences</a></td>
+                        <td class="val mcap" data-local="$217.6B" data-usd="217555277629">$217.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">55</td>
+                        <td class="name"><a href="/axp/summary">American Express</a></td>
+                        <td class="val mcap" data-local="$209.6B" data-usd="209554243319">$209.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">56</td>
+                        <td class="name"><a href="/gev/summary">GE Vernova</a></td>
+                        <td class="val mcap" data-local="$207.1B" data-usd="207109752500">$207.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">57</td>
+                        <td class="name"><a href="/vz/summary">Verizon Communications</a></td>
+                        <td class="val mcap" data-local="$203.4B" data-usd="203375422595">$203.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">58</td>
+                        <td class="name"><a href="/mcd/summary">McDonald&#39;s</a></td>
+                        <td class="val mcap" data-local="$200.8B" data-usd="200752641572">$200.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">59</td>
+                        <td class="name"><a href="/aph/summary">Amphenol Corp</a></td>
+                        <td class="val mcap" data-local="$193.7B" data-usd="193713517914">$193.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">60</td>
+                        <td class="name"><a href="/c/summary">Citigroup</a></td>
+                        <td class="val mcap" data-local="$192.6B" data-usd="192599073010">$192.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">61</td>
+                        <td class="name"><a href="/pep/summary">Pepsico</a></td>
+                        <td class="val mcap" data-local="$190.7B" data-usd="190736039074">$190.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">62</td>
+                        <td class="name"><a href="/klac/summary">Kla</a></td>
+                        <td class="val mcap" data-local="$188.2B" data-usd="188186792116">$188.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">63</td>
+                        <td class="name"><a href="/well/summary">Welltower</a></td>
+                        <td class="val mcap" data-local="$185.8B" data-usd="185762214523">$185.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">64</td>
+                        <td class="name"><a href="/nee/summary">Nextera Energy</a></td>
+                        <td class="val mcap" data-local="$185.6B" data-usd="185569641920">$185.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">65</td>
+                        <td class="name"><a href="/tmus/summary">T-Mobile US</a></td>
+                        <td class="val mcap" data-local="$182.6B" data-usd="182634374768">$182.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">66</td>
+                        <td class="name"><a href="/de/summary">Deere</a></td>
+                        <td class="val mcap" data-local="$182.0B" data-usd="181997077500">$182.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">67</td>
+                        <td class="name"><a href="/shop/summary">Shopify</a></td>
+                        <td class="val mcap" data-local="$180.7B" data-usd="180679152820">$180.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">68</td>
+                        <td class="name"><a href="/unp/summary">Union Pacific</a></td>
+                        <td class="val mcap" data-local="$180.3B" data-usd="180349078441">$180.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">69</td>
+                        <td class="name"><a href="/abt/summary">Abbott Laboratories</a></td>
+                        <td class="val mcap" data-local="$180.2B" data-usd="180243099341">$180.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">70</td>
+                        <td class="name"><a href="/qcom/summary">Qualcomm Inc</a></td>
+                        <td class="val mcap" data-local="$175.7B" data-usd="175703889762">$175.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">71</td>
+                        <td class="name"><a href="/adi/summary">Analog Devices</a></td>
+                        <td class="val mcap" data-local="$169.7B" data-usd="169667778642">$169.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">72</td>
+                        <td class="name"><a href="/pfe/summary">Pfizer</a></td>
+                        <td class="val mcap" data-local="$164.5B" data-usd="164469226850">$164.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">73</td>
+                        <td class="name"><a href="/blk/summary">BlackRock</a></td>
+                        <td class="val mcap" data-local="$163.6B" data-usd="163618020470">$163.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">74</td>
+                        <td class="name"><a href="/dhr/summary">Danaher Corp</a></td>
+                        <td class="val mcap" data-local="$162.4B" data-usd="162403070379">$162.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">75</td>
+                        <td class="name"><a href="/cop/summary">Conocophillips</a></td>
+                        <td class="val mcap" data-local="$161.9B" data-usd="161896980331">$161.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">76</td>
+                        <td class="name"><a href="/t/summary">AT&amp;T</a></td>
+                        <td class="val mcap" data-local="$157.4B" data-usd="157431332923">$157.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">77</td>
+                        <td class="name"><a href="/schw/summary">Schwab Charles</a></td>
+                        <td class="val mcap" data-local="$156.7B" data-usd="156721440867">$156.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">78</td>
+                        <td class="name"><a href="/crm/summary">Salesforce</a></td>
+                        <td class="val mcap" data-local="$155.0B" data-usd="154987328363">$155.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">79</td>
+                        <td class="name"><a href="/tjx/summary">Tjx Companies Inc</a></td>
+                        <td class="val mcap" data-local="$154.5B" data-usd="154535353302">$154.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">80</td>
+                        <td class="name"><a href="/acn/summary">Accenture</a></td>
+                        <td class="val mcap" data-local="$153.1B" data-usd="153148722800">$153.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">81</td>
+                        <td class="name"><a href="/isrg/summary">Intuitive Surgical</a></td>
+                        <td class="val mcap" data-local="$147.8B" data-usd="147758612036">$147.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">82</td>
+                        <td class="name"><a href="/bx/summary">Blackstone</a></td>
+                        <td class="val mcap" data-local="$146.9B" data-usd="146912238026">$146.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">83</td>
+                        <td class="name"><a href="/cb/summary">Chubb</a></td>
+                        <td class="val mcap" data-local="$145.0B" data-usd="145033404169">$145.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">84</td>
+                        <td class="name"><a href="/lmt/summary">Lockheed Martin</a></td>
+                        <td class="val mcap" data-local="$144.8B" data-usd="144809852474">$144.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">85</td>
+                        <td class="name"><a href="/vrtx/summary">Vertex Pharmaceuticals Inc / M</a></td>
+                        <td class="val mcap" data-local="$137.4B" data-usd="137350421810">$137.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">86</td>
+                        <td class="name"><a href="/ba/summary">Boeing</a></td>
+                        <td class="val mcap" data-local="$136.8B" data-usd="136800085913">$136.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">87</td>
+                        <td class="name"><a href="/low/summary">Lowes Companies</a></td>
+                        <td class="val mcap" data-local="$136.1B" data-usd="136054115750">$136.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">88</td>
+                        <td class="name"><a href="/pgr/summary">Progressive Corp/Oh/</a></td>
+                        <td class="val mcap" data-local="$134.8B" data-usd="134823628820">$134.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">89</td>
+                        <td class="name"><a href="/etn/summary">Eaton Corp</a></td>
+                        <td class="val mcap" data-local="$134.4B" data-usd="134376291705">$134.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">90</td>
+                        <td class="name"><a href="/uber/summary">Uber Technologies</a></td>
+                        <td class="val mcap" data-local="$134.0B" data-usd="133989352368">$134.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">91</td>
+                        <td class="name"><a href="/spgi/summary">S&amp;P Global</a></td>
+                        <td class="val mcap" data-local="$133.7B" data-usd="133713500000">$133.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">92</td>
+                        <td class="name"><a href="/net/summary">Cloudflare</a></td>
+                        <td class="val mcap" data-local="$132.6B" data-usd="132562071697">$132.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">93</td>
+                        <td class="name"><a href="/bmy/summary">Bristol Myers Squibb</a></td>
+                        <td class="val mcap" data-local="$132.0B" data-usd="131966122609">$132.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">94</td>
+                        <td class="name"><a href="/mo/summary">Altria Group</a></td>
+                        <td class="val mcap" data-local="$131.5B" data-usd="131460471275">$131.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">95</td>
+                        <td class="name"><a href="/mrvl/summary">Marvell Technology</a></td>
+                        <td class="val mcap" data-local="$131.3B" data-usd="131328280238">$131.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">96</td>
+                        <td class="name"><a href="/scco/summary">Southern Copper Corp/</a></td>
+                        <td class="val mcap" data-local="$128.1B" data-usd="128070803281">$128.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">97</td>
+                        <td class="name"><a href="/ibkr/summary">Interactive Brokers Group</a></td>
+                        <td class="val mcap" data-local="$128.0B" data-usd="127997914805">$128.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">98</td>
+                        <td class="name"><a href="/app/summary">AppLovin</a></td>
+                        <td class="val mcap" data-local="$127.6B" data-usd="127568947758">$127.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">99</td>
+                        <td class="name"><a href="/adp/summary">Automatic Data Processing</a></td>
+                        <td class="val mcap" data-local="$127.5B" data-usd="127526379579">$127.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">100</td>
+                        <td class="name"><a href="/sbux/summary">Starbucks</a></td>
+                        <td class="val mcap" data-local="$126.7B" data-usd="126699309868">$126.7B</td>
+                    </tr>
+                    
+                    </tbody>
+                </table>
+            </div>
+            <a href="/rankings" class="view-all">View all US rankings</a>
+        </div>
+
+        <div class="region-col">
+            <div class="region-header eu"><a href="/europe/">&#127466;&#127482; Europe</a></div>
+            <div class="table-scroll">
+                <table class="compare-table">
+                    <thead><tr><th class="rank">#</th><th>Company</th><th class="val">Market Cap</th></tr></thead>
+                    <tbody>
+                    
+                    <tr>
+                        <td class="rank">1</td>
+                        <td class="name"><a href="/europe/asml-holding-n-v/summary">ASML Holding N.V.</a></td>
+                        <td class="val mcap" data-local="€487.1B" data-usd="530939000000">€487.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">2</td>
+                        <td class="name"><a href="/europe/roche-holding-ag/summary">Roche Holding AG</a></td>
+                        <td class="val mcap" data-local="€356.8B" data-usd="388912000000">€356.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">3</td>
+                        <td class="name"><a href="/europe/astrazeneca-plc/summary">ASTRAZENECA PLC</a></td>
+                        <td class="val mcap" data-local="€264.9B" data-usd="288741000000">€264.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">4</td>
+                        <td class="name"><a href="/europe/novartis/summary">Novartis</a></td>
+                        <td class="val mcap" data-local="€262.7B" data-usd="286343000000">€262.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">5</td>
+                        <td class="name"><a href="/europe/hsbc-holdings-plc/summary">HSBC HOLDINGS PLC</a></td>
+                        <td class="val mcap" data-local="€262.7B" data-usd="286343000000">€262.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">6</td>
+                        <td class="name"><a href="/europe/shell-plc/summary">SHELL PLC</a></td>
+                        <td class="val mcap" data-local="€252.2B" data-usd="274898000000">€252.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">7</td>
+                        <td class="name"><a href="/europe/l-oreal/summary">L&#39;OREAL</a></td>
+                        <td class="val mcap" data-local="€243.8B" data-usd="265742000000">€243.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">8</td>
+                        <td class="name"><a href="/europe/nestle-s-a/summary">Nestlé S.A.</a></td>
+                        <td class="val mcap" data-local="€238.8B" data-usd="260292000000">€238.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">9</td>
+                        <td class="name"><a href="/europe/sap-se/summary">SAP SE</a></td>
+                        <td class="val mcap" data-local="€214.7B" data-usd="234023000000">€214.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">10</td>
+                        <td class="name"><a href="/europe/siemens-ag/summary">Siemens AG</a></td>
+                        <td class="val mcap" data-local="€205.8B" data-usd="224322000000">€205.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">11</td>
+                        <td class="name"><a href="/europe/lvmh-moet-hennessy-louis-vuitton/summary">LVMH MOET HENNESSY LOUIS VUITT</a></td>
+                        <td class="val mcap" data-local="€194.8B" data-usd="212332000000">€194.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">12</td>
+                        <td class="name"><a href="/europe/industria-de-diseno-textil-s-a/summary">Inditex SA</a></td>
+                        <td class="val mcap" data-local="€185.8B" data-usd="202522000000">€185.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">13</td>
+                        <td class="name"><a href="/europe/totalenergies-se/summary">TotalEnergies SE</a></td>
+                        <td class="val mcap" data-local="€184.2B" data-usd="200778000000">€184.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">14</td>
+                        <td class="name"><a href="/europe/bhp-group-limited/summary">BHP GROUP LIMITED</a></td>
+                        <td class="val mcap" data-local="€176.5B" data-usd="192385000000">€176.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">15</td>
+                        <td class="name"><a href="/europe/allianz-se/summary">Allianz SE</a></td>
+                        <td class="val mcap" data-local="€173.6B" data-usd="189224000000">€173.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">16</td>
+                        <td class="name"><a href="/europe/novo-nordisk-a-s/summary">NOVO NORDISK A/S</a></td>
+                        <td class="val mcap" data-local="€170.4B" data-usd="185736000000">€170.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">17</td>
+                        <td class="name"><a href="/europe/airbus-se/summary">AIRBUS SE</a></td>
+                        <td class="val mcap" data-local="€160.1B" data-usd="174509000000">€160.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">18</td>
+                        <td class="name"><a href="/europe/iberdrola-sa/summary">IBERDROLA SA</a></td>
+                        <td class="val mcap" data-local="€157.4B" data-usd="171566000000">€157.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">19</td>
+                        <td class="name"><a href="/europe/banco-santander-s-a/summary">BANCO SANTANDER S.A.</a></td>
+                        <td class="val mcap" data-local="€155.7B" data-usd="169713000000">€155.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">20</td>
+                        <td class="name"><a href="/europe/anheuser-busch-inbev/summary">AB INBEV</a></td>
+                        <td class="val mcap" data-local="€141.9B" data-usd="154671000000">€141.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">21</td>
+                        <td class="name"><a href="/europe/schneider-electric-se/summary">SCHNEIDER ELECTRIC SE</a></td>
+                        <td class="val mcap" data-local="€139.8B" data-usd="152382000000">€139.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">22</td>
+                        <td class="name"><a href="/europe/rolls-royce-holdings-plc/summary">ROLLS-ROYCE HOLDINGS PLC</a></td>
+                        <td class="val mcap" data-local="€138.4B" data-usd="150856000000">€138.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">23</td>
+                        <td class="name"><a href="/europe/abb-ltd/summary">ABB Ltd</a></td>
+                        <td class="val mcap" data-local="€137.4B" data-usd="149766000000">€137.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">24</td>
+                        <td class="name"><a href="/europe/hermes-international/summary">HERMES INTERNATIONAL</a></td>
+                        <td class="val mcap" data-local="€135.6B" data-usd="147804000000">€135.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">25</td>
+                        <td class="name"><a href="/europe/safran/summary">SAFRAN</a></td>
+                        <td class="val mcap" data-local="€129.8B" data-usd="141482000000">€129.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">26</td>
+                        <td class="name"><a href="/europe/deutsche-telekom-ag/summary">Deutsche Telekom AG</a></td>
+                        <td class="val mcap" data-local="€129.6B" data-usd="141264000000">€129.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">27</td>
+                        <td class="name"><a href="/europe/unilever-plc/summary">UNILEVER PLC</a></td>
+                        <td class="val mcap" data-local="€129.1B" data-usd="140719000000">€129.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">28</td>
+                        <td class="name"><a href="/europe/air-liquide/summary">AIR LIQUIDE</a></td>
+                        <td class="val mcap" data-local="€123.8B" data-usd="134942000000">€123.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">29</td>
+                        <td class="name"><a href="/europe/ubs/summary">UBS</a></td>
+                        <td class="val mcap" data-local="€122.9B" data-usd="133961000000">€122.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">30</td>
+                        <td class="name"><a href="/europe/banco-bilbao-vizcaya-argentaria-sociedad-anonima/summary">BBVA SA</a></td>
+                        <td class="val mcap" data-local="€121.0B" data-usd="131890000000">€121.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">31</td>
+                        <td class="name"><a href="/europe/sanofi/summary">SANOFI</a></td>
+                        <td class="val mcap" data-local="€120.6B" data-usd="131454000000">€120.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">32</td>
+                        <td class="name"><a href="/europe/rio-tinto-plc/summary">RIO TINTO PLC</a></td>
+                        <td class="val mcap" data-local="€119.5B" data-usd="130255000000">€119.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">33</td>
+                        <td class="name"><a href="/europe/unicredit-societa-per-azioni/summary">UniCredit SpA</a></td>
+                        <td class="val mcap" data-local="€117.2B" data-usd="127748000000">€117.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">34</td>
+                        <td class="name"><a href="/europe/british-american-tobacco-p-l-c/summary">BRITISH AMERICAN TOBACCO P.L.C</a></td>
+                        <td class="val mcap" data-local="€117.2B" data-usd="127748000000">€117.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">35</td>
+                        <td class="name"><a href="/europe/compagnie-financiere-richemont-sa/summary">Compagnie Financière Richemont</a></td>
+                        <td class="val mcap" data-local="€113.6B" data-usd="123824000000">€113.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">36</td>
+                        <td class="name"><a href="/europe/investor-ab/summary">INVESTOR AB</a></td>
+                        <td class="val mcap" data-local="€112.8B" data-usd="122952000000">€112.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">37</td>
+                        <td class="name"><a href="/europe/bp-p-l-c/summary">BP P.L.C.</a></td>
+                        <td class="val mcap" data-local="€104.8B" data-usd="114232000000">€104.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">38</td>
+                        <td class="name"><a href="/europe/zurich-insurance-group-ag/summary">Zurich Insurance Group AG</a></td>
+                        <td class="val mcap" data-local="€103.4B" data-usd="112706000000">€103.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">39</td>
+                        <td class="name"><a href="/europe/bnp-paribas/summary">BNP PARIBAS</a></td>
+                        <td class="val mcap" data-local="€102.5B" data-usd="111725000000">€102.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">40</td>
+                        <td class="name"><a href="/europe/intesa-sanpaolo-spa/summary">Intesa Sanpaolo SpA</a></td>
+                        <td class="val mcap" data-local="€99.6B" data-usd="108564000000">€99.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">41</td>
+                        <td class="name"><a href="/europe/enel-spa/summary">Enel SpA</a></td>
+                        <td class="val mcap" data-local="€98.0B" data-usd="106820000000">€98.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">42</td>
+                        <td class="name"><a href="/europe/gsk-plc/summary">GSK PLC</a></td>
+                        <td class="val mcap" data-local="€95.0B" data-usd="103550000000">€95.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">43</td>
+                        <td class="name"><a href="/europe/axa/summary">AXA</a></td>
+                        <td class="val mcap" data-local="€93.2B" data-usd="101588000000">€93.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">44</td>
+                        <td class="name"><a href="/europe/atlas-copco-aktiebolag/summary">ATLAS COPCO AB</a></td>
+                        <td class="val mcap" data-local="€83.6B" data-usd="91124000000">€83.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">45</td>
+                        <td class="name"><a href="/europe/equinor-asa/summary">EQUINOR ASA</a></td>
+                        <td class="val mcap" data-local="€82.5B" data-usd="89925000000">€82.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">46</td>
+                        <td class="name"><a href="/europe/caixabank-sa/summary">CaixaBank SA</a></td>
+                        <td class="val mcap" data-local="€79.1B" data-usd="86219000000">€79.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">47</td>
+                        <td class="name"><a href="/europe/ing-groep-n-v/summary">ING Group NV</a></td>
+                        <td class="val mcap" data-local="€79.0B" data-usd="86110000000">€79.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">48</td>
+                        <td class="name"><a href="/europe/christian-dior-se/summary">CHRISTIAN DIOR SE</a></td>
+                        <td class="val mcap" data-local="€77.5B" data-usd="84475000000">€77.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">49</td>
+                        <td class="name"><a href="/europe/essilorluxottica/summary">ESSILORLUXOTTICA</a></td>
+                        <td class="val mcap" data-local="€77.5B" data-usd="84475000000">€77.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">50</td>
+                        <td class="name"><a href="/europe/national-grid-plc/summary">NATIONAL GRID PLC</a></td>
+                        <td class="val mcap" data-local="€75.9B" data-usd="82731000000">€75.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">51</td>
+                        <td class="name"><a href="/europe/bae-systems-plc/summary">BAE SYSTEMS PLC</a></td>
+                        <td class="val mcap" data-local="€71.7B" data-usd="78153000000">€71.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">52</td>
+                        <td class="name"><a href="/europe/munich-re/summary">Munich Re</a></td>
+                        <td class="val mcap" data-local="€71.7B" data-usd="78153000000">€71.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">53</td>
+                        <td class="name"><a href="/europe/eni-s-p-a/summary">Eni SpA</a></td>
+                        <td class="val mcap" data-local="€71.0B" data-usd="77390000000">€71.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">54</td>
+                        <td class="name"><a href="/europe/argenx-se/summary">ARGENX SE</a></td>
+                        <td class="val mcap" data-local="€68.8B" data-usd="74992000000">€68.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">55</td>
+                        <td class="name"><a href="/europe/glencore-plc/summary">GLENCORE PLC</a></td>
+                        <td class="val mcap" data-local="€67.8B" data-usd="73902000000">€67.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">56</td>
+                        <td class="name"><a href="/europe/prosus-n-v/summary">PROSUS N.V.</a></td>
+                        <td class="val mcap" data-local="€67.0B" data-usd="73030000000">€67.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">57</td>
+                        <td class="name"><a href="/europe/engie/summary">ENGIE</a></td>
+                        <td class="val mcap" data-local="€66.6B" data-usd="72594000000">€66.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">58</td>
+                        <td class="name"><a href="/europe/assicurazioni-generali/summary">Assicurazioni Generali SpA</a></td>
+                        <td class="val mcap" data-local="€66.2B" data-usd="72158000000">€66.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">59</td>
+                        <td class="name"><a href="/europe/deutsche-post-ag/summary">Deutsche Post AG</a></td>
+                        <td class="val mcap" data-local="€66.1B" data-usd="72049000000">€66.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">60</td>
+                        <td class="name"><a href="/europe/barclays-plc/summary">BARCLAYS PLC</a></td>
+                        <td class="val mcap" data-local="€65.5B" data-usd="71395000000">€65.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">61</td>
+                        <td class="name"><a href="/europe/vinci/summary">VINCI</a></td>
+                        <td class="val mcap" data-local="€64.9B" data-usd="70741000000">€64.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">62</td>
+                        <td class="name"><a href="/europe/ferrari-n-v/summary">Ferrari NV</a></td>
+                        <td class="val mcap" data-local="€64.4B" data-usd="70196000000">€64.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">63</td>
+                        <td class="name"><a href="/europe/relx-plc/summary">RELX PLC</a></td>
+                        <td class="val mcap" data-local="€64.3B" data-usd="70087000000">€64.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">64</td>
+                        <td class="name"><a href="/europe/lloyds-banking-group-plc/summary">LLOYDS BANKING GROUP PLC</a></td>
+                        <td class="val mcap" data-local="€64.3B" data-usd="70087000000">€64.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">65</td>
+                        <td class="name"><a href="/europe/infineon-technologies-ag/summary">Infineon Technologies AG</a></td>
+                        <td class="val mcap" data-local="€62.2B" data-usd="67798000000">€62.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">66</td>
+                        <td class="name"><a href="/europe/aktiebolaget-volvo/summary">AKTIEBOLAGET VOLVO</a></td>
+                        <td class="val mcap" data-local="€61.4B" data-usd="66926000000">€61.4B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">67</td>
+                        <td class="name"><a href="/europe/london-stock-exchange-group-plc/summary">LONDON STOCK EXCHANGE GROUP PL</a></td>
+                        <td class="val mcap" data-local="€58.9B" data-usd="64201000000">€58.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">68</td>
+                        <td class="name"><a href="/europe/deutsche-boerse-ag/summary">Deutsche Boerse AG</a></td>
+                        <td class="val mcap" data-local="€55.3B" data-usd="60277000000">€55.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">69</td>
+                        <td class="name"><a href="/europe/natwest-group-plc/summary">NATWEST GROUP PLC</a></td>
+                        <td class="val mcap" data-local="€55.1B" data-usd="60059000000">€55.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">70</td>
+                        <td class="name"><a href="/europe/nordea-bank-abp/summary">Nordea Bank Abp</a></td>
+                        <td class="val mcap" data-local="€54.7B" data-usd="59623000000">€54.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">71</td>
+                        <td class="name"><a href="/europe/bayer-ag/summary">Bayer AG</a></td>
+                        <td class="val mcap" data-local="€53.6B" data-usd="58424000000">€53.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">72</td>
+                        <td class="name"><a href="/europe/thales/summary">THALES</a></td>
+                        <td class="val mcap" data-local="€53.2B" data-usd="57988000000">€53.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">73</td>
+                        <td class="name"><a href="/europe/diageo-plc/summary">DIAGEO PLC</a></td>
+                        <td class="val mcap" data-local="€52.6B" data-usd="57334000000">€52.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">74</td>
+                        <td class="name"><a href="/europe/standard-chartered-plc/summary">STANDARD CHARTERED PLC</a></td>
+                        <td class="val mcap" data-local="€51.5B" data-usd="56135000000">€51.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">75</td>
+                        <td class="name"><a href="/europe/lonza-group-ag/summary">Lonza Group AG</a></td>
+                        <td class="val mcap" data-local="€51.2B" data-usd="55808000000">€51.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">76</td>
+                        <td class="name"><a href="/europe/societe-generale/summary">SOCIETE GENERALE</a></td>
+                        <td class="val mcap" data-local="€49.1B" data-usd="53519000000">€49.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">77</td>
+                        <td class="name"><a href="/europe/arcelormittal/summary">ArcelorMittal</a></td>
+                        <td class="val mcap" data-local="€48.9B" data-usd="53301000000">€48.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">78</td>
+                        <td class="name"><a href="/europe/heineken-n-v/summary">Heineken NV</a></td>
+                        <td class="val mcap" data-local="€48.3B" data-usd="52647000000">€48.3B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">79</td>
+                        <td class="name"><a href="/europe/galderma-group-ag/summary">Galderma Group AG</a></td>
+                        <td class="val mcap" data-local="€48.2B" data-usd="52538000000">€48.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">80</td>
+                        <td class="name"><a href="/europe/coca-cola-europacific-partners-plc/summary">COCA-COLA EUROPACIFIC PARTNERS</a></td>
+                        <td class="val mcap" data-local="€48.1B" data-usd="52429000000">€48.1B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">81</td>
+                        <td class="name"><a href="/europe/swiss-re-ag/summary">Swiss Re AG</a></td>
+                        <td class="val mcap" data-local="€47.9B" data-usd="52211000000">€47.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">82</td>
+                        <td class="name"><a href="/europe/credit-agricole-sa/summary">CREDIT AGRICOLE SA</a></td>
+                        <td class="val mcap" data-local="€47.6B" data-usd="51884000000">€47.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">83</td>
+                        <td class="name"><a href="/europe/dsv-a-s/summary">DSV A/S</a></td>
+                        <td class="val mcap" data-local="€45.9B" data-usd="50031000000">€45.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">84</td>
+                        <td class="name"><a href="/europe/anglo-american-plc/summary">ANGLO AMERICAN PLC</a></td>
+                        <td class="val mcap" data-local="€45.5B" data-usd="49595000000">€45.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">85</td>
+                        <td class="name"><a href="/europe/holcim-ltd/summary">Holcim Ltd</a></td>
+                        <td class="val mcap" data-local="€45.2B" data-usd="49268000000">€45.2B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">86</td>
+                        <td class="name"><a href="/europe/endesa-sa/summary">Endesa SA</a></td>
+                        <td class="val mcap" data-local="€45.0B" data-usd="49050000000">€45.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">87</td>
+                        <td class="name"><a href="/europe/danone/summary">DANONE</a></td>
+                        <td class="val mcap" data-local="€44.0B" data-usd="47960000000">€44.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">88</td>
+                        <td class="name"><a href="/europe/basf-se/summary">BASF SE</a></td>
+                        <td class="val mcap" data-local="€44.0B" data-usd="47960000000">€44.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">89</td>
+                        <td class="name"><a href="/europe/nokia-oyj/summary">Nokia Oyj</a></td>
+                        <td class="val mcap" data-local="€43.7B" data-usd="47633000000">€43.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">90</td>
+                        <td class="name"><a href="/europe/reckitt-benckiser-group-plc/summary">RECKITT BENCKISER GROUP PLC</a></td>
+                        <td class="val mcap" data-local="€43.0B" data-usd="46870000000">€43.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">91</td>
+                        <td class="name"><a href="/europe/erste-group-bank-ag/summary">ERSTE GROUP BANK AG</a></td>
+                        <td class="val mcap" data-local="€42.7B" data-usd="46543000000">€42.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">92</td>
+                        <td class="name"><a href="/europe/aena-s-m-e-sa/summary">Aena SME SA</a></td>
+                        <td class="val mcap" data-local="€42.5B" data-usd="46325000000">€42.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">93</td>
+                        <td class="name"><a href="/europe/ferrovial-se/summary">Ferrovial SE</a></td>
+                        <td class="val mcap" data-local="€41.5B" data-usd="45235000000">€41.5B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">94</td>
+                        <td class="name"><a href="/europe/neoen/summary">NEOEN</a></td>
+                        <td class="val mcap" data-local="€41.0B" data-usd="44690000000">€41.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">95</td>
+                        <td class="name"><a href="/europe/givaudan-sa/summary">Givaudan SA</a></td>
+                        <td class="val mcap" data-local="€41.0B" data-usd="44690000000">€41.0B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">96</td>
+                        <td class="name"><a href="/europe/dnb-bank-asa/summary">DNB BANK ASA</a></td>
+                        <td class="val mcap" data-local="€40.8B" data-usd="44472000000">€40.8B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">97</td>
+                        <td class="name"><a href="/europe/swedbank-ab/summary">Swedbank AB</a></td>
+                        <td class="val mcap" data-local="€40.6B" data-usd="44254000000">€40.6B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">98</td>
+                        <td class="name"><a href="/europe/tesco-plc/summary">TESCO PLC</a></td>
+                        <td class="val mcap" data-local="€39.9B" data-usd="43491000000">€39.9B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">99</td>
+                        <td class="name"><a href="/europe/orange/summary">ORANGE</a></td>
+                        <td class="val mcap" data-local="€39.7B" data-usd="43273000000">€39.7B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">100</td>
+                        <td class="name"><a href="/europe/sse-plc/summary">SSE PLC</a></td>
+                        <td class="val mcap" data-local="€39.6B" data-usd="43164000000">€39.6B</td>
+                    </tr>
+                    
+                    </tbody>
+                </table>
+            </div>
+            <a href="/europe/market-cap-rankings" class="view-all">View all European rankings</a>
+        </div>
+
+        <div class="region-col">
+            <div class="region-header kr"><a href="/south_korea/">&#127472;&#127479; South Korea</a></div>
+            <div class="table-scroll">
+                <table class="compare-table">
+                    <thead><tr><th class="rank">#</th><th>Company</th><th class="val">Market Cap</th></tr></thead>
+                    <tbody>
+                    
+                    <tr>
+                        <td class="rank">1</td>
+                        <td class="name"><a href="/south_korea/005930/summary">SAMSUNG ELECTRONICS CO,.LTD</a></td>
+                        <td class="val mcap" data-local="₩1,121.5T" data-usd="773439714097">₩1,121.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">2</td>
+                        <td class="name"><a href="/south_korea/000660/summary">SK hynix Inc.</a></td>
+                        <td class="val mcap" data-local="₩863.4T" data-usd="595424503409">₩863.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">3</td>
+                        <td class="name"><a href="/south_korea/402340/summary">SK Square Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩104.6T" data-usd="72167586274">₩104.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">4</td>
+                        <td class="name"><a href="/south_korea/373220/summary">LG ENERGY SOLUTION, LTD.</a></td>
+                        <td class="val mcap" data-local="₩72.7T" data-usd="50108275862">₩72.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">5</td>
+                        <td class="name"><a href="/south_korea/009150/summary">SAMSUNG ELECTRO-MECHANICS CO.,</a></td>
+                        <td class="val mcap" data-local="₩72.1T" data-usd="49709942510">₩72.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">6</td>
+                        <td class="name"><a href="/south_korea/207940/summary">SAMSUNG BIOLOGICS CO.,LTD.</a></td>
+                        <td class="val mcap" data-local="₩60.8T" data-usd="41949179044">₩60.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">7</td>
+                        <td class="name"><a href="/south_korea/105560/summary">KB Financial Group Inc.</a></td>
+                        <td class="val mcap" data-local="₩55.7T" data-usd="38390739953">₩55.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">8</td>
+                        <td class="name"><a href="/south_korea/005380/summary">HYUNDAI MOTOR CO</a></td>
+                        <td class="val mcap" data-local="₩55.2T" data-usd="38091990541">₩55.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">9</td>
+                        <td class="name"><a href="/south_korea/032830/summary">Samsung Life Insurance co., Lt</a></td>
+                        <td class="val mcap" data-local="₩48.7T" data-usd="33561906972">₩48.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">10</td>
+                        <td class="name"><a href="/south_korea/068270/summary">Celltrion, Inc.</a></td>
+                        <td class="val mcap" data-local="₩48.4T" data-usd="33367269585">₩48.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">11</td>
+                        <td class="name"><a href="/south_korea/028260/summary">SAMSUNG C&amp;T CORPORATION</a></td>
+                        <td class="val mcap" data-local="₩46.8T" data-usd="32265756633">₩46.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">12</td>
+                        <td class="name"><a href="/south_korea/055550/summary">SHINHAN FINANCIAL GROUP CO.,LT</a></td>
+                        <td class="val mcap" data-local="₩41.4T" data-usd="28544731227">₩41.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">13</td>
+                        <td class="name"><a href="/south_korea/034730/summary">SK Inc.</a></td>
+                        <td class="val mcap" data-local="₩40.2T" data-usd="27701032732">₩40.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">14</td>
+                        <td class="name"><a href="/south_korea/000270/summary">KIA CORPORATION</a></td>
+                        <td class="val mcap" data-local="₩38.5T" data-usd="26581488171">₩38.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">15</td>
+                        <td class="name"><a href="/south_korea/086790/summary">Hana Financial Group Inc.</a></td>
+                        <td class="val mcap" data-local="₩34.0T" data-usd="23463172932">₩34.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">16</td>
+                        <td class="name"><a href="/south_korea/012450/summary">HANWHA AEROSPACE CO., LTD.</a></td>
+                        <td class="val mcap" data-local="₩32.8T" data-usd="22607849040">₩32.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">17</td>
+                        <td class="name"><a href="/south_korea/034020/summary">DOOSAN ENERBILITY CO., LTD.</a></td>
+                        <td class="val mcap" data-local="₩31.7T" data-usd="21867432226">₩31.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">18</td>
+                        <td class="name"><a href="/south_korea/012330/summary">HYUNDAI MOBIS CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩31.1T" data-usd="21436920579">₩31.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">19</td>
+                        <td class="name"><a href="/south_korea/006400/summary">SAMSUNG SDI CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩29.5T" data-usd="20351962544">₩29.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">20</td>
+                        <td class="name"><a href="/south_korea/329180/summary">HD HYUNDAI HEAVY INDUSTRIES CO</a></td>
+                        <td class="val mcap" data-local="₩26.6T" data-usd="18350117612">₩26.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">21</td>
+                        <td class="name"><a href="/south_korea/035420/summary">NAVER Corporation</a></td>
+                        <td class="val mcap" data-local="₩25.4T" data-usd="17548225150">₩25.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">22</td>
+                        <td class="name"><a href="/south_korea/066570/summary">LG ELECTRONICS INC.</a></td>
+                        <td class="val mcap" data-local="₩24.8T" data-usd="17130970548">₩24.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">23</td>
+                        <td class="name"><a href="/south_korea/316140/summary">Woori Financial Group Inc.</a></td>
+                        <td class="val mcap" data-local="₩23.1T" data-usd="15947175228">₩23.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">24</td>
+                        <td class="name"><a href="/south_korea/000810/summary">SAMSUNG FIRE &amp; MARINE INSURANC</a></td>
+                        <td class="val mcap" data-local="₩22.3T" data-usd="15381962593">₩22.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">25</td>
+                        <td class="name"><a href="/south_korea/138040/summary">MERITZ FINANCIAL GROUP INC.</a></td>
+                        <td class="val mcap" data-local="₩22.2T" data-usd="15315160777">₩22.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">26</td>
+                        <td class="name"><a href="/south_korea/011200/summary">HMM CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩20.6T" data-usd="14187773953">₩20.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">27</td>
+                        <td class="name"><a href="/south_korea/298040/summary">Hyosung Heavy Industries Corpo</a></td>
+                        <td class="val mcap" data-local="₩20.2T" data-usd="13916236377">₩20.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">28</td>
+                        <td class="name"><a href="/south_korea/005490/summary">POSCO Holdings Inc.</a></td>
+                        <td class="val mcap" data-local="₩19.7T" data-usd="13585664089">₩19.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">29</td>
+                        <td class="name"><a href="/south_korea/267260/summary">HD HYUNDAI ELECTRIC CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩19.0T" data-usd="13126129159">₩19.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">30</td>
+                        <td class="name"><a href="/south_korea/018260/summary">SAMSUNG SDS CO., LTD.</a></td>
+                        <td class="val mcap" data-local="₩18.4T" data-usd="12696099495">₩18.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">31</td>
+                        <td class="name"><a href="/south_korea/033780/summary">KT&amp;G Corporation</a></td>
+                        <td class="val mcap" data-local="₩17.7T" data-usd="12206677757">₩17.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">32</td>
+                        <td class="name"><a href="/south_korea/009540/summary">HD KOREA SHIPBUILDING &amp; OFFSHO</a></td>
+                        <td class="val mcap" data-local="₩17.2T" data-usd="11836193538">₩17.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">33</td>
+                        <td class="name"><a href="/south_korea/015760/summary">KOREA ELECTRIC POWER CORPORATI</a></td>
+                        <td class="val mcap" data-local="₩16.4T" data-usd="11289713078">₩16.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">34</td>
+                        <td class="name"><a href="/south_korea/010130/summary">KOREA ZINC INC</a></td>
+                        <td class="val mcap" data-local="₩16.3T" data-usd="11211298976">₩16.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">35</td>
+                        <td class="name"><a href="/south_korea/042700/summary">HANMI Semiconductor CO., LTD.</a></td>
+                        <td class="val mcap" data-local="₩16.1T" data-usd="11115374497">₩16.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">36</td>
+                        <td class="name"><a href="/south_korea/096770/summary">SK Innovation Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩16.1T" data-usd="11087531130">₩16.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">37</td>
+                        <td class="name"><a href="/south_korea/051910/summary">LG CHEM LTD</a></td>
+                        <td class="val mcap" data-local="₩15.6T" data-usd="10759246761">₩15.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">38</td>
+                        <td class="name"><a href="/south_korea/086280/summary">HYUNDAI GLOVIS Co., LTD.</a></td>
+                        <td class="val mcap" data-local="₩15.3T" data-usd="10577586207">₩15.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">39</td>
+                        <td class="name"><a href="/south_korea/024110/summary">INDUSTRIAL BANK OF KOREA</a></td>
+                        <td class="val mcap" data-local="₩15.0T" data-usd="10377535275">₩15.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">40</td>
+                        <td class="name"><a href="/south_korea/017670/summary">SK TELECOM CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩14.9T" data-usd="10306635316">₩14.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">41</td>
+                        <td class="name"><a href="/south_korea/042660/summary">Hanwha Ocean Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩14.9T" data-usd="10301829626">₩14.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">42</td>
+                        <td class="name"><a href="/south_korea/180640/summary">HANJINKAL</a></td>
+                        <td class="val mcap" data-local="₩14.9T" data-usd="10290599556">₩14.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">43</td>
+                        <td class="name"><a href="/south_korea/003550/summary">LG Corp.</a></td>
+                        <td class="val mcap" data-local="₩14.6T" data-usd="10041234473">₩14.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">44</td>
+                        <td class="name"><a href="/south_korea/003670/summary">POSCO FUTURE M CO., LTD.</a></td>
+                        <td class="val mcap" data-local="₩13.8T" data-usd="9532545554">₩13.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">45</td>
+                        <td class="name"><a href="/south_korea/035720/summary">Kakao Corp.</a></td>
+                        <td class="val mcap" data-local="₩13.5T" data-usd="9305338077">₩13.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">46</td>
+                        <td class="name"><a href="/south_korea/010140/summary">SAMSUNG HEAVY INDUSTRIES CO.,L</a></td>
+                        <td class="val mcap" data-local="₩13.1T" data-usd="9058666953">₩13.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">47</td>
+                        <td class="name"><a href="/south_korea/028050/summary">SAMSUNG E&amp;A CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩13.0T" data-usd="8948413793">₩13.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">48</td>
+                        <td class="name"><a href="/south_korea/006800/summary">MIRAE ASSET SECURITIES CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩12.5T" data-usd="8654821656">₩12.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">49</td>
+                        <td class="name"><a href="/south_korea/272210/summary">HANWHA SYSTEMS Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩11.7T" data-usd="8060054353">₩11.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">50</td>
+                        <td class="name"><a href="/south_korea/278470/summary">APR Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩11.5T" data-usd="7897778043">₩11.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">51</td>
+                        <td class="name"><a href="/south_korea/003490/summary">KOREAN AIR LINES CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩11.3T" data-usd="7783421902">₩11.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">52</td>
+                        <td class="name"><a href="/south_korea/010950/summary">S-Oil Corporation</a></td>
+                        <td class="val mcap" data-local="₩11.2T" data-usd="7741037491">₩11.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">53</td>
+                        <td class="name"><a href="/south_korea/030200/summary">KT CORPORATION</a></td>
+                        <td class="val mcap" data-local="₩10.9T" data-usd="7519097348">₩10.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">54</td>
+                        <td class="name"><a href="/south_korea/323410/summary">KakaoBank Corp.</a></td>
+                        <td class="val mcap" data-local="₩10.8T" data-usd="7439116061">₩10.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">55</td>
+                        <td class="name"><a href="/south_korea/000150/summary">DOOSAN CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩10.7T" data-usd="7348650641">₩10.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">56</td>
+                        <td class="name"><a href="/south_korea/047810/summary">KOREA AEROSPACE INDUSTRIES, LT</a></td>
+                        <td class="val mcap" data-local="₩10.6T" data-usd="7334161499">₩10.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">57</td>
+                        <td class="name"><a href="/south_korea/307950/summary">HYUNDAI AUTOEVER CORPORATION.</a></td>
+                        <td class="val mcap" data-local="₩10.3T" data-usd="7130010160">₩10.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">58</td>
+                        <td class="name"><a href="/south_korea/079550/summary">LIG Nex1 Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩9.9T" data-usd="6857931034">₩9.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">59</td>
+                        <td class="name"><a href="/south_korea/277810/summary">Rainbow Robotics</a></td>
+                        <td class="val mcap" data-local="₩9.9T" data-usd="6850156756">₩9.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">60</td>
+                        <td class="name"><a href="/south_korea/005830/summary">DB INSURANCE CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩9.9T" data-usd="6811828035">₩9.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">61</td>
+                        <td class="name"><a href="/south_korea/196170/summary">Alteogen Inc.</a></td>
+                        <td class="val mcap" data-local="₩9.8T" data-usd="6756340186">₩9.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">62</td>
+                        <td class="name"><a href="/south_korea/086520/summary">ECOPRO CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩9.5T" data-usd="6554710786">₩9.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">63</td>
+                        <td class="name"><a href="/south_korea/003230/summary">Samyang Foods Inc.</a></td>
+                        <td class="val mcap" data-local="₩9.4T" data-usd="6496286665">₩9.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">64</td>
+                        <td class="name"><a href="/south_korea/0126Z0/summary">SAMSUNG EPIS HOLDINGS Co., Ltd</a></td>
+                        <td class="val mcap" data-local="₩9.2T" data-usd="6349467676">₩9.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">65</td>
+                        <td class="name"><a href="/south_korea/267250/summary">HD HYUNDAI CO.,LTD.</a></td>
+                        <td class="val mcap" data-local="₩9.1T" data-usd="6252937634">₩9.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">66</td>
+                        <td class="name"><a href="/south_korea/047050/summary">POSCO INTERNATIONAL</a></td>
+                        <td class="val mcap" data-local="₩9.0T" data-usd="6199761701">₩9.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">67</td>
+                        <td class="name"><a href="/south_korea/000720/summary">HYUNDAI ENGINEERING &amp; CONSTRUC</a></td>
+                        <td class="val mcap" data-local="₩8.9T" data-usd="6105367805">₩8.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">68</td>
+                        <td class="name"><a href="/south_korea/259960/summary">KRAFTON, Inc.</a></td>
+                        <td class="val mcap" data-local="₩8.8T" data-usd="6079380131">₩8.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">69</td>
+                        <td class="name"><a href="/south_korea/071050/summary">Korea Investment Holdings Co.,</a></td>
+                        <td class="val mcap" data-local="₩8.8T" data-usd="6052995683">₩8.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">70</td>
+                        <td class="name"><a href="/south_korea/247540/summary">ECOPRO BM CO.,LTD.</a></td>
+                        <td class="val mcap" data-local="₩8.7T" data-usd="6011511496">₩8.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">71</td>
+                        <td class="name"><a href="/south_korea/443060/summary">HD Hyundai Marine Solution Co.</a></td>
+                        <td class="val mcap" data-local="₩8.4T" data-usd="5794338210">₩8.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">72</td>
+                        <td class="name"><a href="/south_korea/064400/summary">LG CNS Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩8.2T" data-usd="5679521090">₩8.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">73</td>
+                        <td class="name"><a href="/south_korea/090430/summary">AMOREPACIFIC CORP.</a></td>
+                        <td class="val mcap" data-local="₩8.2T" data-usd="5671780631">₩8.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">74</td>
+                        <td class="name"><a href="/south_korea/005940/summary">NH INVESTMENT &amp; SECURITIES CO.</a></td>
+                        <td class="val mcap" data-local="₩7.9T" data-usd="5420515520">₩7.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">75</td>
+                        <td class="name"><a href="/south_korea/064350/summary">Hyundai-Rotem Co.</a></td>
+                        <td class="val mcap" data-local="₩7.6T" data-usd="5216248900">₩7.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">76</td>
+                        <td class="name"><a href="/south_korea/078930/summary">GS Holdings</a></td>
+                        <td class="val mcap" data-local="₩7.4T" data-usd="5126365683">₩7.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">77</td>
+                        <td class="name"><a href="/south_korea/352820/summary">HYBE Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩7.3T" data-usd="5068119490">₩7.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">78</td>
+                        <td class="name"><a href="/south_korea/011070/summary">LG INNOTEK CO., LTD.</a></td>
+                        <td class="val mcap" data-local="₩7.3T" data-usd="5059308393">₩7.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">79</td>
+                        <td class="name"><a href="/south_korea/036930/summary">JUSUNG ENGINEERING Co.,Ltd.</a></td>
+                        <td class="val mcap" data-local="₩7.2T" data-usd="4955849177">₩7.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">80</td>
+                        <td class="name"><a href="/south_korea/021240/summary">COWAY Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩7.2T" data-usd="4939413550">₩7.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">81</td>
+                        <td class="name"><a href="/south_korea/326030/summary">SK biopharmaceuticals Co., Ltd</a></td>
+                        <td class="val mcap" data-local="₩7.1T" data-usd="4877025155">₩7.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">82</td>
+                        <td class="name"><a href="/south_korea/016360/summary">SAMSUNG SECURITIES CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩7.0T" data-usd="4840675862">₩7.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">83</td>
+                        <td class="name"><a href="/south_korea/161390/summary">HANKOOK TIRE &amp; TECHNOLOGY CO.,</a></td>
+                        <td class="val mcap" data-local="₩6.9T" data-usd="4775597488">₩6.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">84</td>
+                        <td class="name"><a href="/south_korea/032640/summary">LG Uplus Corp</a></td>
+                        <td class="val mcap" data-local="₩6.3T" data-usd="4369427523">₩6.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">85</td>
+                        <td class="name"><a href="/south_korea/128940/summary">Hanmi Pharm. Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩6.1T" data-usd="4214374281">₩6.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">86</td>
+                        <td class="name"><a href="/south_korea/006260/summary">LS Corp.</a></td>
+                        <td class="val mcap" data-local="₩5.8T" data-usd="4026689216">₩5.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">87</td>
+                        <td class="name"><a href="/south_korea/039490/summary">KIWOOM Securities Co.,Ltd.</a></td>
+                        <td class="val mcap" data-local="₩5.8T" data-usd="4024689869">₩5.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">88</td>
+                        <td class="name"><a href="/south_korea/000880/summary">HANWHA CORP</a></td>
+                        <td class="val mcap" data-local="₩5.8T" data-usd="4011657460">₩5.8T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">89</td>
+                        <td class="name"><a href="/south_korea/000100/summary">YUHAN CORPORATION</a></td>
+                        <td class="val mcap" data-local="₩5.7T" data-usd="3928731160">₩5.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">90</td>
+                        <td class="name"><a href="/south_korea/007660/summary">ISUPETASYS CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩4.9T" data-usd="3349879296">₩4.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">91</td>
+                        <td class="name"><a href="/south_korea/047040/summary">DAEWOO ENGINEERING &amp; CONSTRUCT</a></td>
+                        <td class="val mcap" data-local="₩4.7T" data-usd="3253254955">₩4.7T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">92</td>
+                        <td class="name"><a href="/south_korea/010120/summary">LS ELECTRIC CO., LTD</a></td>
+                        <td class="val mcap" data-local="₩4.6T" data-usd="3189300923">₩4.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">93</td>
+                        <td class="name"><a href="/south_korea/241560/summary">Doosan Bobcat Inc.</a></td>
+                        <td class="val mcap" data-local="₩4.6T" data-usd="3143417856">₩4.6T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">94</td>
+                        <td class="name"><a href="/south_korea/377300/summary">kakaopay Corp.</a></td>
+                        <td class="val mcap" data-local="₩4.5T" data-usd="3124886353">₩4.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">95</td>
+                        <td class="name"><a href="/south_korea/029780/summary">SAMSUNG CARD CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩4.5T" data-usd="3105649192">₩4.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">96</td>
+                        <td class="name"><a href="/south_korea/271560/summary">ORION CORP.</a></td>
+                        <td class="val mcap" data-local="₩4.5T" data-usd="3102328327">₩4.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">97</td>
+                        <td class="name"><a href="/south_korea/175330/summary">JB FINANCIAL GROUP CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩4.5T" data-usd="3089955379">₩4.5T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">98</td>
+                        <td class="name"><a href="/south_korea/000250/summary">SAM CHUN DANG PHARM CO. LTD</a></td>
+                        <td class="val mcap" data-local="₩4.4T" data-usd="3039510996">₩4.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">99</td>
+                        <td class="name"><a href="/south_korea/222800/summary">SIMMTECH Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="₩4.2T" data-usd="2906684302">₩4.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">100</td>
+                        <td class="name"><a href="/south_korea/353200/summary">DAEDUCK ELECTRONICS CO.,LTD</a></td>
+                        <td class="val mcap" data-local="₩4.1T" data-usd="2842325203">₩4.1T</td>
+                    </tr>
+                    
+                    </tbody>
+                </table>
+            </div>
+            <a href="/south_korea/" class="view-all">View all South Korean rankings</a>
+        </div>
+
+        <div class="region-col">
+            <div class="region-header cn"><a href="/china/">&#127464;&#127475; China</a></div>
+            <div class="table-scroll">
+                <table class="compare-table">
+                    <thead><tr><th class="rank">#</th><th>Company</th><th class="val">Market Cap</th></tr></thead>
+                    <tbody>
+                    
+                    <tr>
+                        <td class="rank">1</td>
+                        <td class="name"><a href="/china/601398/summary">Industrial and Commercial Bank</a></td>
+                        <td class="val mcap" data-local="¥3.4T" data-usd="462515825040">¥3.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">2</td>
+                        <td class="name"><a href="/china/601939/summary">China Construction Bank Corpor</a></td>
+                        <td class="val mcap" data-local="¥3.3T" data-usd="446086325985">¥3.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">3</td>
+                        <td class="name"><a href="/china/601288/summary">Agricultural Bank of China Lim</a></td>
+                        <td class="val mcap" data-local="¥2.9T" data-usd="396681420410">¥2.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">4</td>
+                        <td class="name"><a href="/china/601988/summary">Bank of China Limited</a></td>
+                        <td class="val mcap" data-local="¥2.4T" data-usd="328439597432">¥2.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">5</td>
+                        <td class="name"><a href="/china/601857/summary">PetroChina Company Limited</a></td>
+                        <td class="val mcap" data-local="¥2.3T" data-usd="312229837256">¥2.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">6</td>
+                        <td class="name"><a href="/china/688825/summary">长鑫科技</a></td>
+                        <td class="val mcap" data-local="¥2.3T" data-usd="310597857924">¥2.3T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">7</td>
+                        <td class="name"><a href="/china/600941/summary">China Mobile Limited</a></td>
+                        <td class="val mcap" data-local="¥2.2T" data-usd="306161633488">¥2.2T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">8</td>
+                        <td class="name"><a href="/china/600519/summary">Kweichow Moutai Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥1.9T" data-usd="259874898399">¥1.9T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">9</td>
+                        <td class="name"><a href="/china/600938/summary">CNOOC Limited</a></td>
+                        <td class="val mcap" data-local="¥1.4T" data-usd="194975879626">¥1.4T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">10</td>
+                        <td class="name"><a href="/china/600036/summary">China Merchants Bank Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥1.1T" data-usd="152253497800">¥1.1T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">11</td>
+                        <td class="name"><a href="/china/688981/summary">Semiconductor Manufacturing In</a></td>
+                        <td class="val mcap" data-local="¥1.0T" data-usd="141678630352">¥1.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">12</td>
+                        <td class="name"><a href="/china/601628/summary">China Life Insurance Company L</a></td>
+                        <td class="val mcap" data-local="¥1.0T" data-usd="138310307717">¥1.0T</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">13</td>
+                        <td class="name"><a href="/china/601088/summary">China Shenhua Energy Company L</a></td>
+                        <td class="val mcap" data-local="¥987B" data-usd="135170655481">¥987B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">14</td>
+                        <td class="name"><a href="/china/601318/summary">Ping An Insurance (Group) Comp</a></td>
+                        <td class="val mcap" data-local="¥967B" data-usd="132545914867">¥967B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">15</td>
+                        <td class="name"><a href="/china/300750/summary">Contemporary Amperex Technolog</a></td>
+                        <td class="val mcap" data-local="¥917B" data-usd="125648750711">¥917B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">16</td>
+                        <td class="name"><a href="/china/601138/summary">Foxconn Industrial Internet Co</a></td>
+                        <td class="val mcap" data-local="¥819B" data-usd="112135332290">¥819B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">17</td>
+                        <td class="name"><a href="/china/601328/summary">Bank of Communications Co., Lt</a></td>
+                        <td class="val mcap" data-local="¥793B" data-usd="108683256889">¥793B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">18</td>
+                        <td class="name"><a href="/china/600900/summary">China Yangtze Power Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥762B" data-usd="104419873272">¥762B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">19</td>
+                        <td class="name"><a href="/china/000333/summary">Midea Group Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥709B" data-usd="97117236807">¥709B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">20</td>
+                        <td class="name"><a href="/china/601658/summary">Postal Savings Bank of China C</a></td>
+                        <td class="val mcap" data-local="¥705B" data-usd="96614944822">¥705B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">21</td>
+                        <td class="name"><a href="/china/600028/summary">China Petroleum &amp; Chemical Cor</a></td>
+                        <td class="val mcap" data-local="¥696B" data-usd="95306805687">¥696B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">22</td>
+                        <td class="name"><a href="/china/002594/summary">BYD Company Limited</a></td>
+                        <td class="val mcap" data-local="¥658B" data-usd="90125082182">¥658B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">23</td>
+                        <td class="name"><a href="/china/601728/summary">China Telecom Corporation Limi</a></td>
+                        <td class="val mcap" data-local="¥642B" data-usd="87895297274">¥642B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">24</td>
+                        <td class="name"><a href="/china/601899/summary">Zijin Mining Group Company Lim</a></td>
+                        <td class="val mcap" data-local="¥639B" data-usd="87486424847">¥639B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">25</td>
+                        <td class="name"><a href="/china/601998/summary">China CITIC Bank Corporation L</a></td>
+                        <td class="val mcap" data-local="¥563B" data-usd="77155461350">¥563B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">26</td>
+                        <td class="name"><a href="/china/300308/summary">Zhongji Innolight Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥485B" data-usd="66414131554">¥485B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">27</td>
+                        <td class="name"><a href="/china/688041/summary">Hygon Information Technology C</a></td>
+                        <td class="val mcap" data-local="¥461B" data-usd="63137355246">¥461B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">28</td>
+                        <td class="name"><a href="/china/601166/summary">Industrial Bank Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥437B" data-usd="59814576156">¥437B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">29</td>
+                        <td class="name"><a href="/china/603259/summary">WuXi AppTec Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥435B" data-usd="59658208707">¥435B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">30</td>
+                        <td class="name"><a href="/china/688235/summary">BeOne Medicines AG</a></td>
+                        <td class="val mcap" data-local="¥430B" data-usd="58869449330">¥430B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">31</td>
+                        <td class="name"><a href="/china/688256/summary">Cambricon Technologies Corpora</a></td>
+                        <td class="val mcap" data-local="¥422B" data-usd="57852889668">¥422B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">32</td>
+                        <td class="name"><a href="/china/002371/summary">NAURA Technology Group Co., Lt</a></td>
+                        <td class="val mcap" data-local="¥396B" data-usd="54316421157">¥396B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">33</td>
+                        <td class="name"><a href="/china/600030/summary">CITIC Securities Company Limit</a></td>
+                        <td class="val mcap" data-local="¥387B" data-usd="53082016437">¥387B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">34</td>
+                        <td class="name"><a href="/china/688347/summary">Hua Hong Semiconductor Limited</a></td>
+                        <td class="val mcap" data-local="¥356B" data-usd="48781450442">¥356B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">35</td>
+                        <td class="name"><a href="/china/002475/summary">Luxshare Precision Industry Co</a></td>
+                        <td class="val mcap" data-local="¥347B" data-usd="47568851207">¥347B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">36</td>
+                        <td class="name"><a href="/china/600000/summary">Shanghai Pudong Development Ba</a></td>
+                        <td class="val mcap" data-local="¥343B" data-usd="46929437428">¥343B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">37</td>
+                        <td class="name"><a href="/china/601319/summary">The People&#39;s Insurance Company</a></td>
+                        <td class="val mcap" data-local="¥322B" data-usd="44064032838">¥322B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">38</td>
+                        <td class="name"><a href="/china/601601/summary">China Pacific Insurance (Group</a></td>
+                        <td class="val mcap" data-local="¥318B" data-usd="43546045063">¥318B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">39</td>
+                        <td class="name"><a href="/china/002415/summary">Hangzhou Hikvision Digital Tec</a></td>
+                        <td class="val mcap" data-local="¥311B" data-usd="42618803603">¥311B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">40</td>
+                        <td class="name"><a href="/china/600276/summary">Jiangsu Hengrui Pharmaceutical</a></td>
+                        <td class="val mcap" data-local="¥310B" data-usd="42443006460">¥310B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">41</td>
+                        <td class="name"><a href="/china/000858/summary">Wuliangye Yibin Co.,Ltd.</a></td>
+                        <td class="val mcap" data-local="¥289B" data-usd="39597085490">¥289B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">42</td>
+                        <td class="name"><a href="/china/300059/summary">East Money Information Co.,Ltd</a></td>
+                        <td class="val mcap" data-local="¥286B" data-usd="39128180785">¥286B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">43</td>
+                        <td class="name"><a href="/china/601919/summary">COSCO SHIPPING Holdings Co., L</a></td>
+                        <td class="val mcap" data-local="¥278B" data-usd="38081677200">¥278B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">44</td>
+                        <td class="name"><a href="/china/600919/summary">Bank of Jiangsu Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥270B" data-usd="37034279424">¥270B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">45</td>
+                        <td class="name"><a href="/china/601225/summary">Shaanxi Coal Industry Company </a></td>
+                        <td class="val mcap" data-local="¥264B" data-usd="36150934478">¥264B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">46</td>
+                        <td class="name"><a href="/china/603993/summary">CMOC Group Limited</a></td>
+                        <td class="val mcap" data-local="¥262B" data-usd="35930008975">¥262B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">47</td>
+                        <td class="name"><a href="/china/688836/summary">宇树科技-W</a></td>
+                        <td class="val mcap" data-local="¥260B" data-usd="35556124176">¥260B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">48</td>
+                        <td class="name"><a href="/china/601816/summary">Beijing-Shanghai High-Speed Ra</a></td>
+                        <td class="val mcap" data-local="¥256B" data-usd="35084784101">¥256B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">49</td>
+                        <td class="name"><a href="/china/601211/summary">Guotai Haitong Securities Co.,</a></td>
+                        <td class="val mcap" data-local="¥251B" data-usd="34442020881">¥251B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">50</td>
+                        <td class="name"><a href="/china/000001/summary">Ping An Bank Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥251B" data-usd="34395357000">¥251B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">51</td>
+                        <td class="name"><a href="/china/688820/summary">盛合晶微</a></td>
+                        <td class="val mcap" data-local="¥241B" data-usd="32991826057">¥241B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">52</td>
+                        <td class="name"><a href="/china/002142/summary">Bank of Ningbo Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥240B" data-usd="32888993779">¥240B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">53</td>
+                        <td class="name"><a href="/china/003816/summary">CGN Power Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥238B" data-usd="32649187441">¥238B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">54</td>
+                        <td class="name"><a href="/china/002714/summary">Muyuan Foods Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥231B" data-usd="31678220964">¥231B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">55</td>
+                        <td class="name"><a href="/china/000651/summary">Gree Electric Appliances, Inc.</a></td>
+                        <td class="val mcap" data-local="¥226B" data-usd="31023281115">¥226B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">56</td>
+                        <td class="name"><a href="/china/600150/summary">China CSSC Holdings Limited</a></td>
+                        <td class="val mcap" data-local="¥224B" data-usd="30739375788">¥224B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">57</td>
+                        <td class="name"><a href="/china/300760/summary">Shenzhen Mindray Bio-Medical E</a></td>
+                        <td class="val mcap" data-local="¥223B" data-usd="30542932150">¥223B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">58</td>
+                        <td class="name"><a href="/china/600025/summary">Huaneng Lancang River Hydropow</a></td>
+                        <td class="val mcap" data-local="¥220B" data-usd="30136398088">¥220B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">59</td>
+                        <td class="name"><a href="/china/601818/summary">China Everbright Bank Company </a></td>
+                        <td class="val mcap" data-local="¥214B" data-usd="29255391000">¥214B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">60</td>
+                        <td class="name"><a href="/china/600887/summary">Inner Mongolia Yili Industrial</a></td>
+                        <td class="val mcap" data-local="¥211B" data-usd="28909313980">¥211B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">61</td>
+                        <td class="name"><a href="/china/600309/summary">Wanhua Chemical Group Co., Ltd</a></td>
+                        <td class="val mcap" data-local="¥210B" data-usd="28780129938">¥210B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">62</td>
+                        <td class="name"><a href="/china/600690/summary">Haier Smart Home Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥206B" data-usd="28253055591">¥206B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">63</td>
+                        <td class="name"><a href="/china/603288/summary">Foshan Haitian Flavouring and </a></td>
+                        <td class="val mcap" data-local="¥204B" data-usd="27940303442">¥204B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">64</td>
+                        <td class="name"><a href="/china/601985/summary">China National Nuclear Power C</a></td>
+                        <td class="val mcap" data-local="¥201B" data-usd="27575793398">¥201B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">65</td>
+                        <td class="name"><a href="/china/601869/summary">Yangtze Optical Fibre And Cabl</a></td>
+                        <td class="val mcap" data-local="¥199B" data-usd="27203693104">¥199B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">66</td>
+                        <td class="name"><a href="/china/600406/summary">NARI Technology Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥196B" data-usd="26850456620">¥196B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">67</td>
+                        <td class="name"><a href="/china/300502/summary">Eoptolink Technology Inc., Ltd</a></td>
+                        <td class="val mcap" data-local="¥195B" data-usd="26701782087">¥195B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">68</td>
+                        <td class="name"><a href="/china/601766/summary">CRRC Corporation Limited</a></td>
+                        <td class="val mcap" data-local="¥193B" data-usd="26498138307">¥193B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">69</td>
+                        <td class="name"><a href="/china/601668/summary">China State Construction Engin</a></td>
+                        <td class="val mcap" data-local="¥192B" data-usd="26306738432">¥192B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">70</td>
+                        <td class="name"><a href="/china/601066/summary">CSC Financial Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥187B" data-usd="25555551292">¥187B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">71</td>
+                        <td class="name"><a href="/china/600809/summary">Shanxi Xinghuacun Fen Wine Fac</a></td>
+                        <td class="val mcap" data-local="¥180B" data-usd="24612239201">¥180B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">72</td>
+                        <td class="name"><a href="/china/688012/summary">Advanced Micro-Fabrication Equ</a></td>
+                        <td class="val mcap" data-local="¥175B" data-usd="23907463445">¥175B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">73</td>
+                        <td class="name"><a href="/china/601898/summary">China Coal Energy Company Limi</a></td>
+                        <td class="val mcap" data-local="¥169B" data-usd="23175658612">¥169B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">74</td>
+                        <td class="name"><a href="/china/600183/summary">Shengyi Technology Co.,Ltd.</a></td>
+                        <td class="val mcap" data-local="¥169B" data-usd="23136612016">¥169B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">75</td>
+                        <td class="name"><a href="/china/603268/summary">Guangdong Songfa Ceramics Co.,</a></td>
+                        <td class="val mcap" data-local="¥168B" data-usd="22975809391">¥168B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">76</td>
+                        <td class="name"><a href="/china/688008/summary">Montage Technology Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥167B" data-usd="22905184644">¥167B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">77</td>
+                        <td class="name"><a href="/china/600016/summary">China Minsheng Banking Corp., </a></td>
+                        <td class="val mcap" data-local="¥166B" data-usd="22730139714">¥166B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">78</td>
+                        <td class="name"><a href="/china/601009/summary">Bank of Nanjing Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥165B" data-usd="22610481983">¥165B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">79</td>
+                        <td class="name"><a href="/china/688072/summary">Piotech Inc.</a></td>
+                        <td class="val mcap" data-local="¥164B" data-usd="22447170567">¥164B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">80</td>
+                        <td class="name"><a href="/china/002463/summary">Wus Printed Circuit (Kunshan) </a></td>
+                        <td class="val mcap" data-local="¥164B" data-usd="22437505153">¥164B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">81</td>
+                        <td class="name"><a href="/china/002379/summary">Shandong Hongqiao Aluminum Ind</a></td>
+                        <td class="val mcap" data-local="¥163B" data-usd="22352099670">¥163B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">82</td>
+                        <td class="name"><a href="/china/600930/summary">Huadian New Energy Group Corpo</a></td>
+                        <td class="val mcap" data-local="¥163B" data-usd="22277240122">¥163B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">83</td>
+                        <td class="name"><a href="/china/601336/summary">New China Life Insurance Compa</a></td>
+                        <td class="val mcap" data-local="¥162B" data-usd="22213077279">¥162B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">84</td>
+                        <td class="name"><a href="/china/002352/summary">S.F. Holding Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥161B" data-usd="22094594373">¥161B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">85</td>
+                        <td class="name"><a href="/china/688801/summary">燧原科技-U</a></td>
+                        <td class="val mcap" data-local="¥161B" data-usd="22058015375">¥161B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">86</td>
+                        <td class="name"><a href="/china/601688/summary">Huatai Securities Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥161B" data-usd="22056164617">¥161B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">87</td>
+                        <td class="name"><a href="/china/601169/summary">Bank of Beijing Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥161B" data-usd="22014256000">¥161B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">88</td>
+                        <td class="name"><a href="/china/002916/summary">Shennan Circuits Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥160B" data-usd="21972664127">¥160B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">89</td>
+                        <td class="name"><a href="/china/302132/summary">AVIC Chengdu Aircraft Company </a></td>
+                        <td class="val mcap" data-local="¥159B" data-usd="21774231321">¥159B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">90</td>
+                        <td class="name"><a href="/china/600188/summary">Yankuang Energy Group Company </a></td>
+                        <td class="val mcap" data-local="¥159B" data-usd="21762092059">¥159B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">91</td>
+                        <td class="name"><a href="/china/600031/summary">Sany Heavy Industry Co.,Ltd</a></td>
+                        <td class="val mcap" data-local="¥158B" data-usd="21611374086">¥158B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">92</td>
+                        <td class="name"><a href="/china/000338/summary">Weichai Power Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥158B" data-usd="21589639764">¥158B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">93</td>
+                        <td class="name"><a href="/china/000725/summary">BOE Technology Group Company L</a></td>
+                        <td class="val mcap" data-local="¥157B" data-usd="21564619467">¥157B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">94</td>
+                        <td class="name"><a href="/china/603986/summary">GigaDevice Semiconductor Inc.</a></td>
+                        <td class="val mcap" data-local="¥154B" data-usd="21111256557">¥154B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">95</td>
+                        <td class="name"><a href="/china/000776/summary">GF Securities Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥153B" data-usd="20983431831">¥153B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">96</td>
+                        <td class="name"><a href="/china/600011/summary">Huaneng Power International, I</a></td>
+                        <td class="val mcap" data-local="¥149B" data-usd="20408017391">¥149B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">97</td>
+                        <td class="name"><a href="/china/600989/summary">Ningxia Baofeng Energy Group C</a></td>
+                        <td class="val mcap" data-local="¥149B" data-usd="20384330394">¥149B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">98</td>
+                        <td class="name"><a href="/china/300124/summary">Shenzhen Inovance Technology C</a></td>
+                        <td class="val mcap" data-local="¥149B" data-usd="20367036504">¥149B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">99</td>
+                        <td class="name"><a href="/china/300274/summary">Sungrow Power Supply Co., Ltd.</a></td>
+                        <td class="val mcap" data-local="¥143B" data-usd="19568179709">¥143B</td>
+                    </tr>
+                    
+                    <tr>
+                        <td class="rank">100</td>
+                        <td class="name"><a href="/china/600660/summary">Fuyao Glass Industry Group Co.</a></td>
+                        <td class="val mcap" data-local="¥143B" data-usd="19547752400">¥143B</td>
+                    </tr>
+                    
+                    </tbody>
+                </table>
+            </div>
+            <a href="/china/" class="view-all">View all China rankings</a>
+        </div>
+    </div>
+</div>
+
+<section class="card home-guide" aria-labelledby="home-guide-heading">
+    <h2 id="home-guide-heading" class="home-section-title">How to find a bond</h2>
+    <div class="home-guide-grid">
+        <div>
+            <h3>Look up an ISIN, FIGI or another security identifier</h3>
+            <p>Enter the identifier from your broker or statement in the bond search above. You can also search by FIGI. Check the issuer, coupon and maturity to confirm the issue.</p>
+        </div>
+        <div>
+            <h3>Search by issuer name</h3>
+            <p>Enter a company or government name, or use the <a href="/bond-issuers">bond issuer directory</a> to explore its issues. The <a href="/bond-lookup">bond screener</a> also filters by currency, yield, coupon and maturity.</p>
+        </div>
+        <div>
+            <h3>Review the bond's details</h3>
+            <p>Open a result for its terms and available price, yield, rating and history. Check the observation date: coverage and update frequency vary by bond and source.</p>
+        </div>
+    </div>
+</section>
+
+            
+            <p id="bondDataAttribution" style="margin:24px 0 8px; text-align:center; font-size:0.75em; color:#617687;">
+                Certain bond data fields provided by <a href="https://bondbyisin.com/">BondByISIN</a>.
+            </p>
+            
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Data</h4>
+                <ul class="footer-links">
+                    <li><a href="/">Company Search</a></li>
+                    <li><a href="/rankings">Market Cap Rankings</a></li>
+                    <li><a href="/revenue-rankings">Revenue Rankings</a></li>
+                    <li><a href="/net-income-rankings">Net Income Rankings</a></li>
+                    <li><a href="/free-cash-flow-rankings">Free Cash Flow Rankings</a></li>
+                    <li><a href="/total-assets-rankings">Total Assets Rankings</a></li>
+                    <li><a href="/equity-rankings">Equity Rankings</a></li>
+                    <li><a href="/earnings-calendar">Earnings Calendar</a></li>
+                    <li><a href="/earnings-quality">Earnings Quality</a></li>
+                    <li><a href="/revenue-growth">Revenue Growth</a></li>
+                    <li><a href="/stock-performance">Stock Performance</a></li>
+                    <!-- <li><a href="/metric/pe">P/E Rankings</a></li> disabled - bad data -->
+                    <li><a href="/metric/ps">P/S Rankings</a></li>
+                    <li><a href="/metric/roe">ROE Rankings</a></li>
+                    <li><a href="/metric/roic">ROIC Rankings</a></li>
+                    <li><a href="/metric/operating-margin">Operating Margin</a></li>
+                    <li><a href="/metric/net-margin">Net Margin</a></li>
+                    <li><a href="/metric/roa">ROA Rankings</a></li>
+                    <li><a href="/metric/peg">PEG Rankings</a></li>
+                    <li><a href="/screener">US Stock Screener</a></li>
+                    <li><a href="/europe/screener">EU Stock Screener</a></li>
+                    <li><a href="/japan/screener">JP Stock Screener</a></li>
+                    <li><a href="/south_korea/screener">SK Stock Screener</a></li>
+                    <li><a href="/taiwan/screener">TW Stock Screener</a></li>
+                    <li><a href="/china/screener">CN Stock Screener</a></li>
+                    <li><a href="/ticker-mapping">Ticker Mapping</a></li>
+                    <li><a href="/arbitrage">Cross-Listing Arbitrage</a></li>
+                    <li><a href="/correlations">Correlations</a></li>
+                    <li><a href="/compare/market-summary">Market Summary</a></li>
+                    <li><a href="/banking">US Banking</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Account</h4>
+                <ul class="footer-links">
+                    <li><a href="/pricing">Pricing</a></li>
+                    <li><a href="/widgets">Embeddable Widgets</a></li>
+                    <li><a href="/widgets/security">Widget Security</a></li>
+                    <li><a href="/api">Bond, Stock and ETF API</a></li>
+                    <li class="auth-out"><a href="/login">Log In</a></li>
+                    <li class="auth-out"><a href="/register">Sign Up</a></li>
+                    <li class="auth-in" style="display:none"><a href="/account">My Account</a></li>
+                    <li class="auth-in" style="display:none"><a href="/portfolios">My Portfolios</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Legal</h4>
+                <ul class="footer-links">
+                    <li><a href="/privacy-policy">Privacy Policy</a></li>
+                    <li><a href="/terms-of-service">Terms of Service</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Company</h4>
+                <div class="footer-contact">
+                    <a href="/blog">Blog</a><br>
+                    <a href="/partners">Partner with us</a><br>
+                    <a href="/contact">Contact Us</a><br>
+                    <a href="mailto:feedback@atlantisdatasolutions.com">feedback@atlantisdatasolutions.com</a><br>
+                    <a href="/about">About Us</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom" data-nosnippet>
+            <p>&copy; 2026 Atlantis Data Solutions. All rights reserved.</p>
+            <p style="margin-top: 5px; font-size: 0.8em;">
+                Financial data is provided for informational purposes only and should not be considered investment advice.
+            </p>
+            <p style="margin-top: 5px; font-size: 0.8em;">
+                Found a data issue? <a href="/contact" style="color: #3498db;">Let us know</a> and we'll fix it.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Dropdown toggle (mobile tap + desktop click) -->
+    <script>
+    (function() {
+        var toggles = document.querySelectorAll('.nav-dropdown-toggle');
+        toggles.forEach(function(toggle) {
+            toggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var parent = this.parentElement;
+                var wasOpen = parent.classList.contains('open');
+                if (parent.classList.contains('bond-navigation')) {
+                    var menuTop = Math.max(8, Math.min(this.getBoundingClientRect().bottom + 4, window.innerHeight - 100));
+                    parent.style.setProperty('--bond-menu-top', menuTop + 'px');
+                }
+                document.querySelectorAll('.nav-dropdown.open').forEach(function(d) {
+                    d.classList.remove('open');
+                    var button = d.querySelector('button.nav-dropdown-toggle');
+                    if (button) button.setAttribute('aria-expanded', 'false');
+                });
+                if (!wasOpen) parent.classList.add('open');
+                if (this.tagName === 'BUTTON') this.setAttribute('aria-expanded', String(!wasOpen));
+            });
+        });
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.nav-dropdown')) {
+                document.querySelectorAll('.nav-dropdown.open').forEach(function(d) {
+                    d.classList.remove('open');
+                    var button = d.querySelector('button.nav-dropdown-toggle');
+                    if (button) button.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+        document.addEventListener('keydown', function(e) {
+            var open = document.querySelector('.bond-navigation.open');
+            if (e.key === 'Escape' && open) {
+                open.classList.remove('open');
+                var button = open.querySelector('button.nav-dropdown-toggle');
+                button.setAttribute('aria-expanded', 'false');
+                button.focus();
+            }
+        });
+    })();
+    </script>
+    
+<script defer src="/static/traffic_activity.js?v=20261029-crawlers"></script>
+    
+    
+<script>
+
+    // ── Currency toggle ──
+    function fmtUsd(v) {
+        if (!v || v <= 0) return '-';
+        if (v >= 1e12) return '$' + (v / 1e12).toFixed(1) + 'T';
+        if (v >= 1e9)  return '$' + (v / 1e9).toFixed(1) + 'B';
+        if (v >= 1e6)  return '$' + (v / 1e6).toFixed(0) + 'M';
+        return '$' + v.toLocaleString();
+    }
+
+    function setCurrency(mode) {
+        var cells = document.querySelectorAll('.mcap');
+        cells.forEach(function(cell) {
+            if (mode === 'usd') {
+                cell.textContent = fmtUsd(parseFloat(cell.dataset.usd));
+            } else {
+                cell.textContent = cell.dataset.local;
+            }
+        });
+        document.getElementById('btnLocal').classList.toggle('active', mode === 'local');
+        document.getElementById('btnUsd').classList.toggle('active', mode === 'usd');
+    }
+
+</script>
+<script src="/static/js/home_search.js?v=20261024c" defer></script>
+
+    
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a652db97f84290fe',t:'MTc5NjQ3MTY4Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a652db97f84290fe',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"36df97c7155547b5a263063a01105d16","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

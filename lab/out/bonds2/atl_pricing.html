@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing - Atlantis Data Solutions</title>
+
+    
+    <script id="atl-traffic-entry">
+/* Capture only the arrival origin, before deferred scripts or internal navigation. */
+(function () {
+  'use strict';
+  if (/bot|crawl|spider|slurp|google-inspectiontool/i.test(navigator.userAgent || '')) return;
+  var excluded = /^\/(ops|admin|auth|account|login|logout|register|checkout|manage-subscription|auction-newsletter|portfolio|bond-portfolio|predictor|financial-data-prep|api\/|v1\/|static\/|embed\/|oembed|health|robots|sitemap|webhook)/;
+  if (window.top !== window.self || navigator.webdriver || excluded.test(location.pathname) ||
+      new URLSearchParams(location.search).has('__traffic_test') || new URLSearchParams(location.search).has('k')) return;
+  var key = 'atl_visit_entry_v1', entry = null;
+  function valid(value, at) {
+    return value && value.version === 1 && ['referral','direct','unknown'].indexOf(value.kind) !== -1 &&
+      typeof value.referrer === 'string' && value.referrer.length <= 300 &&
+      Number.isFinite(value.started_at) && Number.isFinite(value.seen_at) &&
+      value.started_at <= value.seen_at && at >= value.seen_at && at - value.seen_at <= 1800000 &&
+      at - value.started_at <= 86400000;
+  }
+  function capture() {
+    var now = Date.now(), stored = null, ref = '', kind = 'unknown', own = false, first = '', prior = '', kept = true, same = false;
+    try { stored = JSON.parse(sessionStorage.getItem(key)); } catch (_) { kept = false; }
+    entry = valid(stored, now) ? stored : null;
+    /* A tab left idle past the visit window starts a new visit with no arrival source. Its own earlier
+       arrival is kept beside the new record (never as its source), so the report can say what such visits are. */
+    if (!entry && stored && stored.version === 1) {
+      if (stored.kind === 'direct') prior = 'direct';
+      else if (stored.kind === 'referral' && typeof stored.referrer === 'string') prior = stored.referrer;
+      else if (typeof stored.prior === 'string') prior = stored.prior;
+      if (prior.length > 300) prior = '';
+    }
+    try {
+      if (!document.referrer) kind = 'direct';
+      else {
+        var url = new URL(document.referrer);
+        if (url.protocol === 'https:' || url.protocol === 'http:') {
+          var internal = url.hostname === location.hostname || /(^|\.)atlantisdatasolutions\.com$/i.test(url.hostname);
+          if (!internal) { kind = 'referral'; ref = url.origin; }
+          else { own = true; same = url.pathname === location.pathname; first = (url.pathname.split('/')[1] || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24); }
+        }
+      }
+    } catch (_) {}
+    if (kind === 'referral' || !entry) {
+      entry = {version:1,kind:kind,referrer:ref,started_at:now,seen_at:now};
+      /* Only the first path part of our own referring page (a section name), and the tab's earlier arrival. */
+      if (kind === 'unknown') { if (own) { entry.first = first; if (same) entry.same = true; } if (prior) entry.prior = prior; }
+    }
+    entry.seen_at = now;
+    try { entry.nav = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (_) {}
+    try { sessionStorage.setItem(key, JSON.stringify(entry)); } catch (_) { kept = false; }
+    if (!kept) entry.store = false;
+  }
+  window.__atlTrafficEntry = function () {
+    if (!entry && !document.prerendering) capture();
+    return entry && valid(entry, Date.now()) ? entry : null;
+  };
+  /* A page the browser loaded ahead of the click is recorded when the visitor actually opens it. */
+  if (document.prerendering) document.addEventListener('prerenderingchange', function () { if (!entry) capture(); }, {once: true});
+  else capture();
+})();
+</script>
+    
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YF9RRH2MCV"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-YF9RRH2MCV');
+    </script>
+    <!-- Microsoft Advertising UET tag (ti=97252670) -->
+    <script>(function(w, d, t, u, o) {w[u] = w[u] || [], o.ts = (new Date).getTime();var n = d.createElement(t);n.src = "https://bat.bing.net/bat.js?ti=" + o.ti + ("uetq" != u ? "&q=" + u : ""),n.async = 1, n.onload = n.onreadystatechange = function() {var s = this.readyState;s && "loaded" !== s && "complete" !== s ||(o.q = w[u], w[u] = new UET(o), w[u].push("pageLoad"),n.onload = n.onreadystatechange = null)};var i = d.getElementsByTagName(t)[0];i.parentNode.insertBefore(n, i);})(window, document, "script", "uetq", {ti: "97252670",enableAutoSpaTracking: true});</script>
+    <!-- View limit check (works with Cloudflare cache) -->
+    <script>
+    (function(){
+        var p = window.location.pathname;
+        var exemptPaths = [
+            '/pricing', '/login', '/logout', '/register', '/account',
+            '/manage-subscription', '/contact', '/about', '/api',
+            '/privacy-policy', '/terms-of-service'
+        ];
+        if(exemptPaths.indexOf(p)!==-1 || p.indexOf('/checkout/')===0 || p==='/api/prices' || p.indexOf('/api/prices/')===0) return;
+        fetch('/api/view-check', {method:'POST', credentials:'same-origin'})
+        .then(function(r){return r.json()})
+        .then(function(d){
+            if(!d.allowed) window.location.href='/pricing?reason=view_limit';
+        }).catch(function(){});
+    })();
+    </script>
+
+    <!-- SEO Meta Tags -->
+    
+    
+    <meta name="description" content="Free financial data and stock analysis for 12,000+ companies — P/E ratios, revenue, earnings, balance sheets and bond yield curves. Official filings, updated…">
+    
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://atlantisdatasolutions.com/pricing">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="apple-touch-icon" href="/static/logo.svg">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://atlantisdatasolutions.com/pricing">
+    <meta property="og:title" content="Pricing - Atlantis Data Solutions">
+    <meta property="og:description" content="Free financial data and stock analysis for 12,000+ companies — P/E ratios, revenue, earnings, balance sheets and bond yield curves. Official filings, updated…">
+    <meta property="og:site_name" content="Atlantis Data Solutions">
+    <meta property="og:image" content="https://atlantisdatasolutions.com/static/logo.svg">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Pricing - Atlantis Data Solutions">
+    <meta name="twitter:description" content="Free financial data and stock analysis for 12,000+ companies — P/E ratios, revenue, earnings, balance sheets and bond yield curves. Official filings, updated…">
+
+    <!-- Additional SEO -->
+    
+
+    <!-- Organization Schema (all pages) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Atlantis Data Solutions",
+        "url": "https://atlantisdatasolutions.com",
+        "logo": "https://atlantisdatasolutions.com/static/logo.svg",
+        "description": "Free financial data for 10,000+ companies across the US, Europe, South Korea, New Zealand, and China, with specialist bond and yield curve data. Access P/E ratios, revenue, balance sheets, income statements, bond yields, sovereign and corporate yield curves, and historical data from SEC, ESEF, DART, and CSRC filings.",
+        "contactPoint": {
+            "@type": "ContactPoint",
+            "email": "feedback@atlantisdatasolutions.com",
+            "contactType": "customer service"
+        },
+        "sameAs": []
+    }
+    </script>
+
+    <!-- WebSite identity and supported search action -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Atlantis Data Solutions",
+        "url": "https://atlantisdatasolutions.com",
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://atlantisdatasolutions.com/?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
+
+    
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-wrapper {
+            padding: 0 20px;
+            flex: 1;
+        }
+
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .header-title {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        header h1 {
+            font-size: 1.8em;
+        }
+
+        header h1 a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .header-source {
+            color: #95a5a6;
+            font-size: 0.8em;
+            margin-top: 3px;
+        }
+
+        .auth-nav {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .auth-nav a {
+            color: #bdc3c7;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .auth-nav a:hover {
+            color: white;
+        }
+
+        .auth-nav .user-email {
+            color: #3498db;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0;
+            margin-top: 12px;
+        }
+
+        nav > a, nav > .nav-dropdown {
+            flex-shrink: 0;
+        }
+
+        nav > a {
+            color: white;
+            text-decoration: none;
+            font-size: 0.88em;
+            font-weight: 500;
+            padding: 8px 14px;
+            transition: background 0.2s;
+            border-radius: 4px;
+        }
+
+        nav > a:hover {
+            background: rgba(255,255,255,0.1);
+            text-decoration: none;
+        }
+
+        .nav-dropdown {
+            position: relative;
+        }
+
+        .nav-dropdown-toggle {
+            color: white;
+            font-size: 0.88em;
+            font-weight: 500;
+            padding: 8px 14px;
+            cursor: pointer;
+            display: inline-block;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .nav-dropdown-toggle:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .nav-dropdown-toggle .chevron {
+            font-size: 0.7em;
+            margin-left: 2px;
+            opacity: 0.6;
+        }
+
+        .nav-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            min-width: 170px;
+            padding: 6px 0;
+            z-index: 100;
+        }
+
+        .nav-dropdown:hover .nav-dropdown-menu,
+        .nav-dropdown.open .nav-dropdown-menu {
+            display: block;
+        }
+
+        .nav-dropdown-menu a {
+            display: block;
+            padding: 8px 18px;
+            color: #2c3e50;
+            text-decoration: none;
+            font-size: 0.85em;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        .nav-dropdown-menu a:hover {
+            background: #f0f4f8;
+            color: #3498db;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+
+        /* Flash messages */
+        .flash-messages {
+            max-width: 1200px;
+            margin: 0 auto 20px;
+            padding: 0 20px;
+        }
+
+        .flash-message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .flash-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .flash-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .flash-message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .flash-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        /* Footer styles */
+        footer {
+            background-color: #2c3e50;
+            color: #bdc3c7;
+            padding: 30px 20px;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+
+        .footer-section {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .footer-section h4 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 8px;
+        }
+
+        .footer-links a {
+            color: #bdc3c7;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .footer-links a:hover {
+            color: #3498db;
+        }
+
+        .footer-contact {
+            font-size: 0.9em;
+            line-height: 1.8;
+        }
+
+        .footer-contact a {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 20px auto 0;
+            padding-top: 20px;
+            border-top: 1px solid #34495e;
+            text-align: center;
+            font-size: 0.85em;
+        }
+
+
+        @media (max-width: 768px) {
+            .header-top {
+                justify-content: center;
+                margin-bottom: 15px;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-section {
+                min-width: 100%;
+            }
+
+            nav {
+                flex-wrap: wrap;
+                gap: 0;
+            }
+
+            nav > a {
+                font-size: 0.82em;
+                padding: 6px 10px;
+            }
+
+            .nav-dropdown-toggle {
+                font-size: 0.82em;
+                padding: 6px 10px;
+            }
+
+            .nav-dropdown-menu {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                transform: none;
+            }
+        }
+
+        /* Region Navigation */
+        .bond-navigation > button.nav-dropdown-toggle {
+            border: 0;
+            background: transparent;
+            font-family: inherit;
+        }
+        @media (max-width: 768px) {
+            .bond-navigation > button.nav-dropdown-toggle { min-height: 44px; }
+            .bond-navigation:not(.open) .nav-dropdown-menu { display: none; }
+            .bond-navigation .nav-dropdown-menu {
+                position: fixed;
+                left: 12px;
+                right: 12px;
+                top: var(--bond-menu-top, 160px);
+                width: auto;
+                min-width: 0;
+                max-height: calc(100dvh - var(--bond-menu-top, 160px) - 12px);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+            .bond-navigation .nav-dropdown-menu a {
+                min-height: 44px;
+                display: flex;
+                align-items: center;
+                white-space: normal;
+            }
+        }
+
+        .region-nav {
+            background: #1a252f;
+            text-align: center;
+            padding: 0;
+            border-bottom: 1px solid #34495e;
+        }
+        .region-nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            gap: 0;
+        }
+        .region-nav a {
+            color: #8e9eab;
+            text-decoration: none;
+            padding: 8px 18px;
+            font-size: 0.85em;
+            font-weight: 500;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+        }
+        .region-nav a:hover {
+            color: white;
+            background: rgba(255,255,255,0.05);
+        }
+        .region-nav a.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        @media (max-width: 700px) {
+            .region-nav-inner {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0;
+            }
+            .region-nav a {
+                padding: 8px 4px;
+                font-size: 0.72em;
+                text-align: center;
+                line-height: 1.2;
+            }
+        }
+    </style>
+    
+<style>
+    /* Only the two links on the dark Premium card change to white. */
+    .pricing-card.premium a.price-api-card-link,
+    .pricing-card.premium a.price-api-card-link:visited,
+    .pricing-card.premium a.price-api-card-link:hover,
+    .pricing-card.premium a.price-api-card-link:focus {
+        color: #ffffff;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .pricing-card.premium a.price-api-card-link:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 4px;
+        border-radius: 2px;
+    }
+    .api-faq { margin-bottom: 32px; }
+    .api-faq-list { padding-left: 22px; color: #425466; }
+    .api-faq-list li { margin-bottom: 18px; padding-left: 4px; line-height: 1.65; }
+    .api-faq-list li:last-child { margin-bottom: 0; }
+    .api-faq .faq-item p, .api-faq .faq-contact { color: #425466; }
+    .api-faq p + p { margin-top: 12px; }
+    .api-faq a { color: #1f5b85; overflow-wrap: anywhere; }
+    .api-faq .faq-contact { padding-bottom: 24px; }
+    .api-faq .data-disclaimer { background: #f2f5f8; border-left: 4px solid #5a7185; border-radius: 6px; padding: 22px 24px; color: #33495c; }
+    .api-faq-list + .data-disclaimer { margin-top: 40px; }
+    .api-faq .data-disclaimer h3 { color: #23374b; font-size: 1.1em; margin-bottom: 10px; }
+    .api-faq .data-disclaimer p { font-size: .93em; }
+    .api-disclaimer-list { padding-left: 22px; margin: 0; line-height: 1.65; }
+    .api-disclaimer-list > li { margin-bottom: 18px; }
+    .api-disclaimer-list > li:last-child { margin-bottom: 0; }
+    .api-disclaimer-list ul { padding-left: 22px; margin: 10px 0 0; }
+    .api-disclaimer-list ul li { margin-bottom: 6px; }
+    @media (max-width: 768px) {
+        .pricing-faq { padding: 24px 20px; }
+        .api-faq .data-disclaimer { padding: 18px; }
+        .pricing-card { min-width: 0; }
+    }
+
+    .pricing-page {
+        max-width: 1120px;
+        margin: 0 auto;
+    }
+
+    .view-limit-banner {
+        background: linear-gradient(135deg, #fff3cd, #ffeeba);
+        border: 2px solid #ffc107;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .view-limit-icon {
+        font-size: 2.5em;
+    }
+
+    .view-limit-text strong {
+        color: #856404;
+        font-size: 1.2em;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .view-limit-text p {
+        color: #6c5d00;
+        margin: 0;
+    }
+
+    .api-upgrade-banner {
+        background: #eaf5ff;
+        border: 2px solid #3498db;
+        border-radius: 12px;
+        color: #1f4e73;
+        padding: 18px 22px;
+        margin-bottom: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .view-counter {
+        background: #e8f4f8;
+        color: #2c3e50;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 0.9em;
+        font-weight: 600;
+    }
+
+    .pricing-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .trial-kicker {
+        display: inline-block;
+        background: #eaf6fd;
+        color: #2471a3;
+        border: 1px solid #aed6f1;
+        border-radius: 999px;
+        padding: 7px 14px;
+        margin-bottom: 12px;
+        font-size: 0.82em;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .pricing-header h1 {
+        color: #2c3e50;
+        font-size: 2.2em;
+        margin-bottom: 10px;
+    }
+
+    .pricing-header p {
+        color: #7f8c8d;
+        font-size: 1.1em;
+    }
+
+    .trial-timeline {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 14px;
+        padding: 13px 20px;
+        border: 1px solid #d6eaf8;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #34495e;
+    }
+
+    .timeline-arrow {
+        color: #5dade2;
+        font-weight: 700;
+    }
+
+    .pricing-header .trial-disclosure {
+        margin-top: 10px;
+        font-size: 0.9em;
+        color: #687784;
+    }
+
+    .pricing-comparison {
+        display: flex;
+        gap: 18px;   /* four cards on one row (2026-12-03) */
+        justify-content: center;
+        margin-bottom: 50px;
+    }
+
+    .free-note {
+        text-align: center;
+        color: #5d6d7e;
+        font-size: 0.95em;
+        margin: -28px auto 44px;
+        max-width: 760px;
+        line-height: 1.5;
+    }
+
+    .pricing-card {
+        background: #2c3e50;
+        color: #ecf0f1;
+        border: 1px solid #3d566e;
+        border-radius: 10px;
+        padding: 28px 20px;
+        flex: 1 1 0;   /* four flexible cards on one row (2026-12-03; was width 300px) */
+        min-width: 0;
+        max-width: 300px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* The paid tier reads as primary through a brighter edge, not a size jump:
+       the scale(1.05) made the three cards sit on different baselines. */
+    .pricing-card.premium {
+        border: 1px solid #5dade2;
+        box-shadow: 0 0 0 1px rgba(93,173,226,0.35);
+    }
+
+    .pricing-card.predictor {
+        border: 3px solid #9b59b6;
+    }
+
+    .popular-badge {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        color: white;
+        padding: 6px 20px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+
+    .card-header {
+        text-align: center;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #3d566e;
+        margin-bottom: 20px;
+    }
+
+    .card-header h2 {
+        color: #ffffff;
+        margin-bottom: 10px;
+        font-size: 1.25em;
+        letter-spacing: 0.02em;
+    }
+
+    .price {
+        font-size: 2.4em;
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    .price-trial {
+        font-size: 1.75em;
+        line-height: 1.3;
+    }
+
+    .features a {
+        color: #aed6f1;
+    }
+
+    .price-period {
+        color: #aab7c4;
+        font-size: 0.88em;
+        margin-top: 4px;
+    }
+
+    .features {
+        list-style: none;
+        padding: 0;
+        margin-bottom: 25px;
+    }
+
+    .features {
+        flex: 1;
+    }
+
+    .features li {
+        padding: 9px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.07);
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 0.94em;
+        color: #ecf0f1;
+    }
+
+    .features li.disabled {
+        color: #7f8fa1;
+    }
+
+    .features .check {
+        color: #5dade2;
+        font-weight: bold;
+    }
+
+    .features .x {
+        color: #7f8fa1;
+    }
+
+    .card-footer {
+        text-align: center;
+    }
+
+    .checkout-btn {
+        background: #2980b9;
+        color: white;
+        border: none;
+        padding: 14px 12px;   /* no wrapped text in four cards (2026-12-03) */
+        font-size: 1em;
+        font-weight: 600;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        width: 100%;
+    }
+
+    .checkout-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+    }
+
+    .checkout-btn-secondary {
+        margin-top: 10px;
+        padding: 11px 18px;
+        background: transparent;
+        border: 1px solid #5dade2;
+        color: #d6eaf8;
+        font-size: 0.92em;
+    }
+
+    .checkout-btn-secondary:hover {
+        background: rgba(93,173,226,0.12);
+    }
+
+    .plan-switch-btn {
+        display: block;
+        box-sizing: border-box;
+        margin-top: 12px;
+        text-decoration: none;
+    }
+
+    .checkout-reassurance,
+    .annual-note,
+    .trial-terms-link {
+        margin: 9px 0 0;
+        color: #b9c8d4;
+        font-size: 0.78em;
+        line-height: 1.45;
+    }
+
+    .annual-note {
+        color: #8fa3b3;
+        margin-top: 6px;
+    }
+
+    .trial-terms-link a,
+    .annual-note a {
+        color: #aed6f1;
+    }
+
+    .institution-band {
+        display: flex;
+        align-items: center;
+        gap: 36px;
+        background: white;
+        border-radius: 12px;
+        padding: 32px 40px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 32px;
+    }
+
+    .institution-text {
+        flex: 1;
+        color: #425466;
+        line-height: 1.6;
+    }
+
+    .institution-text h2 {
+        color: #2c3e50;
+        margin-bottom: 10px;
+        font-size: 1.35em;
+    }
+
+    .institution-text ul {
+        margin: 12px 0 0;
+        padding-left: 20px;
+    }
+
+    .institution-text li {
+        margin-bottom: 8px;
+    }
+
+    .institution-actions {
+        width: 230px;
+        flex-shrink: 0;
+        text-align: center;
+    }
+
+    .institution-btn {
+        display: block;
+        box-sizing: border-box;
+        text-decoration: none;
+        text-align: center;
+        padding: 14px 12px;
+        font-size: 1.02em;
+    }
+
+    .institution-link {
+        display: inline-block;
+        margin-top: 12px;
+        color: #1f5b85;
+        font-size: 0.92em;
+    }
+
+    @media (max-width: 768px) {
+        .institution-band { flex-direction: column; align-items: stretch; padding: 24px 20px; gap: 20px; }
+        .institution-actions { width: auto; }
+    }
+
+    .checkout-btn.predictor-btn {
+        background: linear-gradient(135deg, #9b59b6, #8e44ad);
+    }
+
+    .checkout-btn.predictor-btn:hover {
+        box-shadow: 0 4px 12px rgba(155, 89, 182, 0.4);
+    }
+
+    .current-plan {
+        color: #aab7c4;
+        font-size: 0.95em;
+    }
+
+    .view-counter {
+        display: inline-block;
+    }
+
+    .pricing-faq {
+        background: white;
+        border-radius: 12px;
+        padding: 40px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .pricing-faq h2 {
+        color: #2c3e50;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+
+    .faq-item {
+        margin-bottom: 25px;
+        padding-bottom: 25px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .faq-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .faq-item h3 {
+        color: #2c3e50;
+        margin-bottom: 10px;
+        font-size: 1.1em;
+    }
+
+    .faq-item p {
+        color: #7f8c8d;
+        line-height: 1.6;
+    }
+
+    .faq-item a {
+        color: #3498db;
+    }
+
+    /* (2026-12-03) four cards on one row on a desktop: every header as high as a two-line period line
+       (line height 1.6), so the four feature lists start on the same line */
+    @media (min-width: 1181px) {
+        .price-period {
+            min-height: 3.2em;
+        }
+    }
+
+    /* (2026-12-03) four cards: two by two on a tablet, one column on a phone */
+    @media (max-width: 1180px) {
+        .pricing-comparison {
+            flex-wrap: wrap;
+        }
+
+        .pricing-card {
+            flex: 0 1 calc(50% - 9px);
+            max-width: calc(50% - 9px);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .pricing-comparison {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .pricing-card {
+            width: 100%;
+            max-width: 400px;
+            flex: none;
+        }
+
+        .pricing-card.premium {
+            transform: none;
+        }
+
+        .trial-timeline {
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .timeline-arrow {
+            transform: rotate(90deg);
+        }
+    }
+</style>
+
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="header-top">
+                <div class="auth-nav">
+                    <span class="auth-out">
+                        <a href="/login">Log In</a>
+                        <a href="/register">Sign Up</a>
+                    </span>
+                    <span class="auth-in" style="display:none">
+                        <a href="/account">Account</a>
+                        <a href="/logout">Log Out</a>
+                    </span>
+                    <script>
+                    // Pages are edge-cached (so the server-rendered header is the logged-out
+                    // version); correct it client-side from a no-cache auth check.
+                    document.addEventListener('DOMContentLoaded', function(){
+                        fetch('/api/auth-state').then(function(r){return r.json();}).then(function(d){
+                            if(d && d.logged_in){
+                                document.querySelectorAll('.auth-in').forEach(function(e){e.style.display='';});
+                                document.querySelectorAll('.auth-out').forEach(function(e){e.style.display='none';});
+                            }
+                        }).catch(function(){});
+                    });
+                    </script>
+                </div>
+            </div>
+            <div class="header-title">
+                <a href="/" class="site-logo" style="display:inline-block; font-size:2em; font-weight:bold; color:inherit; text-decoration:none;">Atlantis Data Solutions</a>
+                <p class="header-source">Data sourced directly from official filings</p>
+            </div>
+            <nav>
+                <a href="/">Home</a>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Rankings <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/rankings">Market Cap</a>
+                        <a href="/revenue-rankings">Revenue</a>
+                        <a href="/net-income-rankings">Net Income</a>
+                        <a href="/free-cash-flow-rankings">Free Cash Flow</a>
+                        <a href="/total-assets-rankings">Total Assets</a>
+                        <a href="/equity-rankings">Equity</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Ratios <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <!-- <a href="/metric/pe">P/E Ratio</a> disabled - bad data -->
+                        <a href="/metric/ps">P/S Ratio</a>
+                        <a href="/metric/peg">PEG Ratio</a>
+                        <a href="/metric/roe">ROE</a>
+                        <a href="/metric/roa">ROA</a>
+                        <a href="/metric/roic">ROIC</a>
+                        <a href="/metric/operating-margin">Operating Margin</a>
+                        <a href="/metric/net-margin">Net Margin</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Analysis <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/earnings-calendar">Earnings Calendar</a>
+                        <a href="/earnings-quality">Earnings Quality</a>
+                        <a href="/revenue-growth">Revenue Growth</a>
+                        <a href="/stock-performance">Stock Performance</a>
+                        <a href="/correlations">Correlations</a>
+                        <a href="/compare/market-summary">Market Summary</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Screeners <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/screener">US Stocks</a>
+                        <a href="/europe/screener">European Stocks</a>
+                        <a href="/japan/screener">Japanese Stocks</a>
+                        <a href="/south_korea/screener">South Korean Stocks</a>
+                        <a href="/taiwan/screener">Taiwanese Stocks</a>
+                        <a href="/brazil/screener">Brazilian Stocks</a>
+                        <a href="/china/screener">Chinese Stocks</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown">
+                    <span class="nav-dropdown-toggle">Tools <span class="chevron">&#9662;</span></span>
+                    <div class="nav-dropdown-menu">
+                        <a href="/portfolio">Portfolio Tracker</a>
+                        <a href="/bond-portfolio">Bond Portfolio Tracker</a>
+                        <a href="/compare">Compare Companies</a>
+                        <a href="/bubble-chart-screener">Bubble Chart Screener</a>
+                        <a href="/company-cross-plot">Company Cross Plot</a>
+                        <a href="/sector-benchmarks">Sector Benchmarks</a>
+                        <a href="/backtester">Strategy Backtester</a>
+                        <a href="/financial-data-prep">Data Prep</a>
+                        <a href="/ticker-mapping">Ticker Mapping</a>
+                        <a href="/arbitrage">Cross-Listing Arbitrage</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown bond-navigation">
+                    <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="bondNavMenu">Bonds <span class="chevron">&#9662;</span></button>
+                    <div class="nav-dropdown-menu" id="bondNavMenu">
+                        <a href="/yield-curves">Yield Curves</a>
+                        <a href="/swap-curves">Swap Curves</a>
+                        <a href="/treasury-auctions">Treasury Auctions</a>
+                        <a href="/bond-etfs">Bond ETF Yields</a>
+                        <a href="/bond-lookup">Bond Lookup</a>
+                        <a href="/bonds/rankings">Bond Rankings</a>
+                        <a href="/bond-issuers">Bond Search by Issuer</a>
+                        <a href="/bond-portfolio">Bond Portfolio Tracker</a>
+                        <a href="/bond-market-update">Bond Market Update</a>
+                        <a href="/rate-history">Rate History (Month-End)</a>
+                        <a href="/corporate-bond-curves">Company-Specific Curves</a>
+                        <a href="/international-corporate-curves">International Corporate Curves</a>
+                        <a href="/agency-mbs-yield-curve">Agency MBS Yield Curve</a>
+                        <a href="/state-yield-curves">US State Muni Curves</a>
+                        <a href="/sovereign-yield-curves">Sovereign Curves (74 Countries)</a>
+                        <a href="/currency-forwards">Currency Forward Pricer</a>
+                        <a href="/par-to-spot">Par → Spot Bootstrap Tool</a>
+                    </div>
+                </div>
+                <a href="/banking">Banking</a>
+                <a href="/etfs/">ETFs</a>
+                <a href="/api" id="apiNav">API</a>
+                <a href="/excel" id="excelPluginNav">Excel Plugin</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Region Navigation -->
+    <div class="region-nav">
+        <div class="region-nav-inner">
+            <a href="/" class="active">&#127482;&#127480; United States</a>
+            <a href="/europe/" class="">&#127466;&#127482; Europe</a>
+            <a href="/south_korea/" class="">&#127472;&#127479; South Korea</a>
+            <a href="/countries" class="">&#127757; All Countries</a>
+        </div>
+    </div>
+
+    
+        
+    
+
+    <div class="page-wrapper">
+        <div class="container">
+            
+            
+<div class="pricing-page">
+    
+
+    
+
+    <div class="pricing-header">
+        <h1>Pricing</h1>
+    </div>
+
+    <div class="pricing-comparison">
+        <div class="pricing-card premium" id="premium">
+            <div class="card-header">
+                <h2>Premium</h2>
+                
+                <div class="price">$14.99</div>
+                <div class="price-period">per month</div>
+                
+            </div>
+            <ul class="features">
+                <li><span class="check">&#10003;</span> Unlimited page views</li>
+                <li><span class="check">&#10003;</span> <span><strong>Bond ratings</strong><br>Moody's, Fitch, S&amp;P (if rated by the relevant agency)</span></li>
+                <li><span class="check">&#10003;</span> Full bond price history, chart and CSV</li>
+                <li><span class="check">&#10003;</span> Full spread history</li>
+                <li><span class="check">&#10003;</span> Every bond of each issuer, with the CSV list</li>
+                <li><span class="check">&#10003;</span> Company financials older than 10 years</li>
+                <li><span class="check">&#10003;</span> <span><a href="/api/prices">Prices &amp; Market Cap API</a><br>1,000 requests per hour</span></li>
+                <li><span class="check">&#10003;</span> Ad-free browsing</li>
+            </ul>
+            <div class="card-footer">
+                
+                <button id="checkout-btn" class="checkout-btn">Subscribe for $14.99/mo</button>
+                
+            </div>
+        </div>
+
+        <div class="pricing-card" id="api-basic">
+            <div class="card-header">
+                <h2>API Basic</h2>
+                <div class="price">$89</div>
+                <div class="price-period">per year · Stock and bond data API</div>
+            </div>
+            <ul class="features">
+                <li><span class="check">&#10003;</span> <strong>1,000 API requests per hour</strong></li>
+                <li><span class="check">&#10003;</span> <strong>Complete bond price histories</strong></li>
+                <li><span class="check">&#10003;</span> <span><strong>Bond ratings</strong><br>Moody's, Fitch, S&amp;P (if rated by the relevant agency)</span></li>
+                <li><span class="check">&#10003;</span> All 650,000+ bonds, curves and ratings endpoints</li>
+                <li><span class="check">&#10003;</span> Everything in Premium included</li>
+                <li><span class="check">&#10003;</span> Priority support</li>
+            </ul>
+            <div class="card-footer">
+                
+                <button id="checkout-btn-annual" class="checkout-btn">API Basic for $89/yr</button>
+                <p class="annual-note">Billed annually.</p>
+                
+            </div>
+        </div>
+
+        <div class="pricing-card">
+            <div class="card-header">
+                <h2>API Pro</h2>
+                <div class="price">$299</div>
+                <div class="price-period">per year, for heavy API users</div>
+            </div>
+            <ul class="features">
+                <li><span class="check">&#10003;</span> <strong>5,000 API requests per hour</strong></li>
+                <li><span class="check">&#10003;</span> <strong>Complete bond price histories</strong></li>
+                <li><span class="check">&#10003;</span> <span><strong>Bond ratings</strong><br>Moody's, Fitch, S&amp;P (if rated by the relevant agency)</span></li>
+                <li><span class="check">&#10003;</span> All 650,000+ bonds, curves and ratings endpoints</li>
+                <li><span class="check">&#10003;</span> Everything in Premium included</li>
+                <li><span class="check">&#10003;</span> Priority support</li>
+            </ul>
+            <div class="card-footer">
+                
+                <button id="checkout-btn-api" class="checkout-btn">API Pro for $299/yr</button>
+                <p class="annual-note">Billed annually. Paying for a firm? <a href="/pricing/invoice">Pay by invoice</a>.</p>
+                
+            </div>
+        </div>
+
+        <div class="pricing-card" id="api-max">
+            <div class="card-header">
+                <h2>API Max</h2>
+                <div class="price">$599</div>
+                <div class="price-period">per year, for high-volume API users</div>
+            </div>
+            <ul class="features">
+                <li><span class="check">&#10003;</span> <strong>20,000 API requests per hour</strong></li>
+                <li><span class="check">&#10003;</span> <strong>Complete bond price histories</strong></li>
+                <li><span class="check">&#10003;</span> <span><strong>Bond ratings</strong><br>Moody's, Fitch, S&amp;P (if rated by the relevant agency)</span></li>
+                <li><span class="check">&#10003;</span> All 650,000+ bonds, curves and ratings endpoints</li>
+                <li><span class="check">&#10003;</span> Everything in Premium included</li>
+                <li><span class="check">&#10003;</span> Priority support</li>
+            </ul>
+            <div class="card-footer">
+                
+                <button id="checkout-btn-api-max" class="checkout-btn">API Max for $599/yr</button>
+                <p class="annual-note">Billed annually.</p>
+                
+            </div>
+        </div>
+    </div>
+
+    <p class="free-note">Free without a subscription: 1,000 page views a month, 12 months of bond price history, the first 20 bonds of each issuer, US Treasury ratings and 10 years of company financials.</p>
+
+    <div class="institution-band" id="institutions">
+        <div class="institution-text">
+            <h2>For firms and institutions</h2>
+            <p>API Pro covers the website, the Excel add-in and the API: $299 a year for one account.</p>
+            <ul>
+                <li><strong>Pay by invoice.</strong> We send an invoice in your organisation's name, with your purchase order and tax number on it. Pay it by card within 30 days.</li>
+                <li><strong>Need different limits?</strong> We can set up an API key with the request limits you need.</li>
+            </ul>
+        </div>
+        <div class="institution-actions">
+            <a class="checkout-btn institution-btn" href="/pricing/invoice">Request an invoice</a>
+            <a class="institution-link" href="/contact">Contact us</a>
+        </div>
+    </div>
+
+    <section class="pricing-faq api-faq" id="api-faq" aria-labelledby="api-faq-heading">
+    <h2 id="api-faq-heading">API frequently asked questions</h2>
+
+    <ul class="api-faq-list">
+        <li><strong>Can we use the API outputs in our app or website?</strong> Yes. You can use the historic data. The <a href="https://www.sec.gov/files/rules/final/2019/33-10695.pdf#page=68" target="_blank" rel="noopener noreferrer">SEC places the onus on ETF providers</a> not to restrict use of required ETF disclosures. We will not restrict your use or redistribution as part of our API access.</li>
+        <li><strong>Is attribution required?</strong> Please give attribution to Atlantis Data Solutions if you use anything other than the price feeds (prices and market caps).</li>
+        <li><strong>What is the data source?</strong> We have a large pipeline of various data sources. We try to use primary sources wherever available, including published financials, fund disclosures and regulatory filings.</li>
+        <li><strong>Can we have an API key for pre-purchase testing?</strong> Given our price point for the daily price and market cap API, we provide the data as is and cannot offer pre-purchase testing support. Testing can be done in the Python interpreters on each API page. For annual subscriptions, please reach out if you need further support during testing.</li>
+        <li><strong>Are you planning on making price data more recent?</strong> Currently we provide EOD prices for most tickers. We are exploring options for including more recent data in the feed.</li>
+        <li>Please <a href="mailto:feedback@atlantisdatasolutions.com">reach out</a> if you have any further questions.</li>
+    </ul>
+
+    <section class="data-disclaimer" id="api-disclaimer" aria-labelledby="api-disclaimer-heading">
+    <h3 id="api-disclaimer-heading">Disclaimers &amp; Limitation of Liability</h3>
+    <ul class="api-disclaimer-list">
+        
+        <li><strong>No Warranties.</strong> Our services and content, including our website, APIs and data, are provided on an “AS IS,” “AS AVAILABLE,” and “WITH ALL FAULTS” basis. To the fullest extent permitted by law, Atlantis Data Solutions disclaims all warranties, whether express, implied, statutory or otherwise, including merchantability, fitness for a particular purpose, accuracy, completeness, timeliness and non-infringement.
+            
+        </li>
+        
+        <li><strong>No Liability for Certain Damages.</strong> To the fullest extent permitted by law, Atlantis Data Solutions and its affiliates shall not be liable for any of the following arising out of or relating to use of, or inability to use, our services or content:
+            
+            <ul>
+                
+                <li>loss of profits, revenue, business or data;</li>
+                
+                <li>trading, investment or other financial losses;</li>
+                
+                <li>indirect, incidental, consequential, punitive or special damages;</li>
+                
+                <li>errors, delays, omissions or interruptions in content or data delivery;</li>
+                
+                <li>unauthorized access to transmissions, accounts or data;</li>
+                
+                <li>losses arising from reliance on our content or financial calculations derived from our services.</li>
+                
+            </ul>
+            
+        </li>
+        
+        <li><strong>Liability Cap.</strong> To the fullest extent permitted by law, our total aggregate liability arising out of or relating to our services or content shall not exceed the fees you paid for our services in the twelve (12) months preceding the event giving rise to the claim.
+            
+        </li>
+        
+        <li><strong>Time Limit.</strong> To the extent permitted by law, any claim arising out of or relating to our services or content must be brought within one (1) year after the claim accrues or it will be barred. Where the law does not permit this shortened period, the applicable legal time limit applies instead.
+            
+        </li>
+        
+        <li><strong>Your Legal Rights.</strong> Nothing in these terms excludes or limits liability for fraud or fraudulent misrepresentation, or any other liability or rights that cannot legally be excluded or limited. This includes liability for gross negligence or willful misconduct where exclusion is prohibited, and any non-waivable consumer rights or remedies.
+            
+        </li>
+        
+    </ul>
+</section>
+</section>
+
+    
+
+</div>
+
+            
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Data</h4>
+                <ul class="footer-links">
+                    <li><a href="/">Company Search</a></li>
+                    <li><a href="/rankings">Market Cap Rankings</a></li>
+                    <li><a href="/revenue-rankings">Revenue Rankings</a></li>
+                    <li><a href="/net-income-rankings">Net Income Rankings</a></li>
+                    <li><a href="/free-cash-flow-rankings">Free Cash Flow Rankings</a></li>
+                    <li><a href="/total-assets-rankings">Total Assets Rankings</a></li>
+                    <li><a href="/equity-rankings">Equity Rankings</a></li>
+                    <li><a href="/earnings-calendar">Earnings Calendar</a></li>
+                    <li><a href="/earnings-quality">Earnings Quality</a></li>
+                    <li><a href="/revenue-growth">Revenue Growth</a></li>
+                    <li><a href="/stock-performance">Stock Performance</a></li>
+                    <!-- <li><a href="/metric/pe">P/E Rankings</a></li> disabled - bad data -->
+                    <li><a href="/metric/ps">P/S Rankings</a></li>
+                    <li><a href="/metric/roe">ROE Rankings</a></li>
+                    <li><a href="/metric/roic">ROIC Rankings</a></li>
+                    <li><a href="/metric/operating-margin">Operating Margin</a></li>
+                    <li><a href="/metric/net-margin">Net Margin</a></li>
+                    <li><a href="/metric/roa">ROA Rankings</a></li>
+                    <li><a href="/metric/peg">PEG Rankings</a></li>
+                    <li><a href="/screener">US Stock Screener</a></li>
+                    <li><a href="/europe/screener">EU Stock Screener</a></li>
+                    <li><a href="/japan/screener">JP Stock Screener</a></li>
+                    <li><a href="/south_korea/screener">SK Stock Screener</a></li>
+                    <li><a href="/taiwan/screener">TW Stock Screener</a></li>
+                    <li><a href="/china/screener">CN Stock Screener</a></li>
+                    <li><a href="/ticker-mapping">Ticker Mapping</a></li>
+                    <li><a href="/arbitrage">Cross-Listing Arbitrage</a></li>
+                    <li><a href="/correlations">Correlations</a></li>
+                    <li><a href="/compare/market-summary">Market Summary</a></li>
+                    <li><a href="/banking">US Banking</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Account</h4>
+                <ul class="footer-links">
+                    <li><a href="/pricing">Pricing</a></li>
+                    <li><a href="/widgets">Embeddable Widgets</a></li>
+                    <li><a href="/widgets/security">Widget Security</a></li>
+                    <li><a href="/api">Bond, Stock and ETF API</a></li>
+                    <li class="auth-out"><a href="/login">Log In</a></li>
+                    <li class="auth-out"><a href="/register">Sign Up</a></li>
+                    <li class="auth-in" style="display:none"><a href="/account">My Account</a></li>
+                    <li class="auth-in" style="display:none"><a href="/portfolios">My Portfolios</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Legal</h4>
+                <ul class="footer-links">
+                    <li><a href="/privacy-policy">Privacy Policy</a></li>
+                    <li><a href="/terms-of-service">Terms of Service</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Company</h4>
+                <div class="footer-contact">
+                    <a href="/blog">Blog</a><br>
+                    <a href="/partners">Partner with us</a><br>
+                    <a href="/contact">Contact Us</a><br>
+                    <a href="mailto:feedback@atlantisdatasolutions.com">feedback@atlantisdatasolutions.com</a><br>
+                    <a href="/about">About Us</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Atlantis Data Solutions. All rights reserved.</p>
+            <p style="margin-top: 5px; font-size: 0.8em;">
+                Financial data is provided for informational purposes only and should not be considered investment advice.
+            </p>
+            <p style="margin-top: 5px; font-size: 0.8em;">
+                Found a data issue? <a href="/contact" style="color: #3498db;">Let us know</a> and we'll fix it.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Dropdown toggle (mobile tap + desktop click) -->
+    <script>
+    (function() {
+        var toggles = document.querySelectorAll('.nav-dropdown-toggle');
+        toggles.forEach(function(toggle) {
+            toggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var parent = this.parentElement;
+                var wasOpen = parent.classList.contains('open');
+                if (parent.classList.contains('bond-navigation')) {
+                    var menuTop = Math.max(8, Math.min(this.getBoundingClientRect().bottom + 4, window.innerHeight - 100));
+                    parent.style.setProperty('--bond-menu-top', menuTop + 'px');
+                }
+                document.querySelectorAll('.nav-dropdown.open').forEach(function(d) {
+                    d.classList.remove('open');
+                    var button = d.querySelector('button.nav-dropdown-toggle');
+                    if (button) button.setAttribute('aria-expanded', 'false');
+                });
+                if (!wasOpen) parent.classList.add('open');
+                if (this.tagName === 'BUTTON') this.setAttribute('aria-expanded', String(!wasOpen));
+            });
+        });
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.nav-dropdown')) {
+                document.querySelectorAll('.nav-dropdown.open').forEach(function(d) {
+                    d.classList.remove('open');
+                    var button = d.querySelector('button.nav-dropdown-toggle');
+                    if (button) button.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+        document.addEventListener('keydown', function(e) {
+            var open = document.querySelector('.bond-navigation.open');
+            if (e.key === 'Escape' && open) {
+                open.classList.remove('open');
+                var button = open.querySelector('button.nav-dropdown-toggle');
+                button.setAttribute('aria-expanded', 'false');
+                button.focus();
+            }
+        });
+    })();
+    </script>
+    
+<script defer src="/static/traffic_activity.js?v=20261029-crawlers"></script>
+    
+    
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function setupCheckout(btnId, endpoint, label, body) {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+            btn.addEventListener('click', async function() {
+                btn.disabled = true;
+                btn.textContent = 'Processing...';
+
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(body || {})
+                    });
+
+                    const data = await response.json();
+
+                    if (data.url) {
+                        window.location.href = data.url;
+                    } else if (data.redirect) {
+                        window.location.href = data.redirect;
+                    } else if (data.error) {
+                        alert('Error: ' + data.error);
+                        btn.disabled = false;
+                        btn.textContent = label;
+                    }
+                } catch (error) {
+                    alert('An error occurred. Please try again.');
+                    btn.disabled = false;
+                    btn.textContent = label;
+                }
+            });
+        }
+    }
+
+    setupCheckout('checkout-btn', '/checkout/create-session', 'Subscribe for $14.99/mo');
+    setupCheckout('checkout-btn-annual', '/checkout/create-session', 'API Basic for $89/yr', {plan: 'annual'});
+    setupCheckout('checkout-btn-api', '/checkout/create-session', 'API Pro for $299/yr', {plan: 'api_pro'});
+    setupCheckout('checkout-btn-api-max', '/checkout/create-session', 'API Max for $599/yr', {plan: 'api_max'});
+});
+</script>
+
+    
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a652dbadef688e03',t:'MTc5NjQ3MTY4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a652dbadef688e03',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"36df97c7155547b5a263063a01105d16","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

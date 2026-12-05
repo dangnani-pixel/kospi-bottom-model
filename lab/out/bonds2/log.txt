@@ -1,0 +1,21 @@
+OK trace_enh.pdf 30046
+OK trace_acad.pdf 58170
+FAIL finra_hist.html https://www.finra.org/filing-reporting/trace/historical-academic-market-data HTTP Error 404: Not Found
+FAIL finra_pricing.html https://www.finra.org/filing-reporting/trace/trace-pricing HTTP Error 404: Not Found
+FAIL finra_fi_terms.html https://www.finra.org/finra-data/fixed-income/data-user-agreement HTTP Error 404: Not Found
+OK finra_apifees.html 117456
+OK atl_home.html 184828
+OK atl_api.html 329237
+FAIL atl_docs.html https://atlantisdatasolutions.com/docs HTTP Error 404: Not Found
+OK atl_pricing.html 59047
+FAIL fred_hy_txt.txt https://fred.stlouisfed.org/data/BAMLH0A0HYM2.txt The read operation timed out
+FAIL fred_hy.csv https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2 The read operation timed out
+FAIL fred_b.csv https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A2HYB The read operation timed out
+OK cdx_21873sab4.json 3
+OK cdx_21873sac2.json 3
+OK cdx_21873sag3.json 3
+FAIL y_hyg.json https://query1.finance.yahoo.com/v8/finance/chart/HYG?period1=1735689600&period2=1796558639&interval=1d HTTP Error 429: Too Many Requests
+FAIL y_jnk.json https://query1.finance.yahoo.com/v8/finance/chart/JNK?period1=1735689600&period2=1796558639&interval=1d HTTP Error 429: Too Many Requests
+FAIL y_ief.json https://query1.finance.yahoo.com/v8/finance/chart/IEF?period1=1735689600&period2=1796558639&interval=1d HTTP Error 429: Too Many Requests
+FAIL y_shy.json https://query1.finance.yahoo.com/v8/finance/chart/SHY?period1=1735689600&period2=1796558639&interval=1d HTTP Error 429: Too Many Requests
+FAIL y_iei.json https://query1.finance.yahoo.com/v8/finance/chart/IEI?period1=1735689600&period2=1796558639&interval=1d HTTP Error 429: Too Many Requests
