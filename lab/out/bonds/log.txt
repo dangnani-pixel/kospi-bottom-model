@@ -1,0 +1,14 @@
+OK k_sab4.html 327233
+OK k_sac2.html 276656
+OK k_sag3.html 365166
+OK k_leverage.html 178276
+OK k_robots.txt 12535
+FAIL fred_hy.csv The read operation timed out
+FAIL fred_hyb.csv The read operation timed out
+FAIL fred_dgs.csv The read operation timed out
+OK ust_2025.csv 20155
+OK ust_2026.csv 18821
+OK finra_tracedocs.html 84678
+OK finra_api.html 1553316
+OK finra_md.html 79151
+OK atlantis.html 114
