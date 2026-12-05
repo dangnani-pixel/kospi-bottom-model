@@ -1,3 +1,3 @@
 set -e
 mkdir -p lab/out
-python lab/fetch_bonds2.py
+python lab/fetch_bonds3.py
