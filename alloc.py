@@ -1,7 +1,7 @@
 """다자산 배분 전략 (코스피 + 미국 주식 SPY + 미국 장기국채 TLT + 금 GLD, 원화 환산·환헤지 없음).
 
 규칙 (P5·TLT·목표 10%):
-  1) 미국 거래일 기준 매월 마지막 거래일 종가로 비중을 정한다.
+  1) 미국 거래일 기준 매월 마지막 거래일 종가로 비중을 정한다. 아직 끝나지 않은 달의 최신 거래일은 월말로 보지 않는다.
      - 기본 비중: 각 자산 60거래일 변동성의 역수(위험균형).
      - 추세: 미국 자산은 원화 가격이 200일 이동평균 아래이면 그 몫은 현금.
      - 포트폴리오 변동성 목표 연 10%: 최근 60거래일 공분산으로 예상 변동성을 구해 비중 전체를 늘리거나 줄임(최대 2배).
@@ -19,6 +19,8 @@ import os
 import time
 import urllib.request
 from datetime import datetime, timezone
+
+from pandas.tseries.holiday import USFederalHolidayCalendar
 
 import numpy as np
 import pandas as pd
@@ -74,6 +76,14 @@ def main() -> None:
     vol = R.rolling(VOL_WIN).std() * np.sqrt(252)
     sma = P.rolling(SMA_WIN).mean()
     me = P.index.to_series().groupby(P.index.to_period("M")).transform("max") == P.index.to_series()
+    # 마지막 달은 자료의 최신일이 그 달의 마지막 미국 영업일일 때만 월말로 본다(진행 중인 달을 월말로 처리하지 않음).
+    # 연방 공휴일로 영업일을 거르며, 성금요일처럼 증시만 쉬는 날이 달 끝에 오면 하루 늦게(다음 달 첫 자료에서) 확정된다.
+    last_day = P.index[-1]
+    month_last = last_day + pd.offsets.MonthEnd(0)
+    left = pd.bdate_range(last_day + pd.Timedelta(days=1), month_last, freq="C",
+                          holidays=USFederalHolidayCalendar().holidays(last_day, month_last))
+    if len(left) > 0:
+        me.iloc[-1] = False
     W = pd.DataFrame(np.nan, index=P.index, columns=ASSETS)
     detail = {}
     for t in P.index[me.values]:
