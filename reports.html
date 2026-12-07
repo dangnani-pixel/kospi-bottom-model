@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>보고서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #F3F5F8; --panel: #FFFFFF; --ink: #18212E; --muted: #5E6B7D; --line: #D9DEE6; --faint: #EBEEF3;
+  --accent: #2F5BD3; --bad: #D2443A; --good: #1F8A70; --warn: #C98512;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
+  --accent: #7C9BFF; --bad: #F0695F; --good: #3FC29C; --warn: #E3A43A; color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 880px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+.loader { display: flex; flex-wrap: wrap; gap: 8px; }
+a.btn { text-decoration: none; display: inline-block; }
+.btn { font: 500 .88rem var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  padding: 7px 14px; border-radius: 6px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; }
+.date { font: 500 .8rem var(--f-mono); color: var(--muted); }
+.card h2 { font-size: 1.25rem; margin: 2px 0 0; line-height: 1.3; }
+.card .subt { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+.summary { margin: 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--faint); border-radius: 0 6px 6px 0; font-weight: 500; }
+.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.pt { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.pt .k { font-size: .76rem; color: var(--muted); }
+.pt .v { font-weight: 700; }
+.v.bad { color: var(--bad); } .v.good { color: var(--good); }
+.watch { font-size: .85rem; color: var(--muted); margin: 0; }
+.watch b { color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.file { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 8px 14px; }
+.file .pg { margin-left: 8px; font: .8rem var(--f-mono); color: var(--muted); }
+.note { font-size: .8rem; color: var(--muted); }
+.err { color: var(--bad); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>보고서</h1>
+      <p class="sub">시장 상황을 정리한 분석 보고서입니다. 최신 보고서가 위에 옵니다.</p>
+    </div>
+    <div class="loader">
+      <a class="btn" href="index.html">← 코스피</a>
+      <a class="btn" href="kosdaq.html">코스닥</a>
+    </div>
+  </header>
+  <p class="err" id="err" hidden></p>
+  <div id="list"></div>
+  <p class="note">참고용 분석이며 매수·매도 판단이나 투자 자문이 아닙니다.</p>
+</div>
+<script>
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function load() {
+  const err = document.getElementById('err');
+  let items;
+  try {
+    const r = await fetch('reports/reports.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    items = await r.json();
+  } catch (e) { err.textContent = '보고서 목록을 불러오지 못했습니다: ' + e.message; err.hidden = false; return; }
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  // files: [{label, pdf, pages, primary}] — 요약본·원본처럼 여러 판을 둘 수 있다. 예전 형식(pdf, pages)도 읽는다.
+  const filesOf = it => it.files || (it.pdf ? [{ label: 'PDF', pdf: it.pdf, pages: it.pages, primary: true }] : []);
+  document.getElementById('list').innerHTML = items.map(it => `
+    <article class="card">
+      <div>
+        <div class="date">${esc(it.date)}</div>
+        <h2>${esc(it.title)}</h2>
+        ${it.subtitle ? `<p class="subt">${esc(it.subtitle)}</p>` : ''}
+      </div>
+      <p class="summary">${esc(it.summary)}</p>
+      ${(it.points || []).length ? `<div class="points">${it.points.map(([k, v, c]) =>
+        `<div class="pt"><div class="k">${esc(k)}</div><div class="v ${esc(c || '')}">${esc(v)}</div></div>`).join('')}</div>` : ''}
+      ${it.watch ? `<p class="watch"><b>주목할 일정</b> · ${esc(it.watch)}</p>` : ''}
+      <div class="files">${filesOf(it).map(f => `
+        <div class="file">
+          <div><b>${esc(f.label)}</b>${f.pages ? `<span class="pg">${esc(f.pages)}쪽</span>` : ''}</div>
+          <div class="actions">
+            <a class="btn${f.primary ? ' primary' : ''}" href="${esc(f.pdf)}" target="_blank" rel="noopener">보기</a>
+            <a class="btn" href="${esc(f.pdf)}" download>내려받기</a>
+          </div>
+        </div>`).join('')}
+      </div>
+    </article>`).join('<div style="height:12px"></div>');
+}
+load();
+</script>
+</body>
+</html>
