@@ -46,6 +46,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .watch { font-size: .85rem; color: var(--muted); margin: 0; }
 .watch b { color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.file { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 8px 14px; }
+.file .pg { margin-left: 8px; font: .8rem var(--f-mono); color: var(--muted); }
 .note { font-size: .8rem; color: var(--muted); }
 .err { color: var(--bad); }
 </style>
@@ -77,10 +81,12 @@ async function load() {
     items = await r.json();
   } catch (e) { err.textContent = '보고서 목록을 불러오지 못했습니다: ' + e.message; err.hidden = false; return; }
   items.sort((a, b) => b.date.localeCompare(a.date));
+  // files: [{label, pdf, pages, primary}] — 요약본·원본처럼 여러 판을 둘 수 있다. 예전 형식(pdf, pages)도 읽는다.
+  const filesOf = it => it.files || (it.pdf ? [{ label: 'PDF', pdf: it.pdf, pages: it.pages, primary: true }] : []);
   document.getElementById('list').innerHTML = items.map(it => `
     <article class="card">
       <div>
-        <div class="date">${esc(it.date)}${it.pages ? ' · ' + esc(it.pages) + '쪽' : ''}</div>
+        <div class="date">${esc(it.date)}</div>
         <h2>${esc(it.title)}</h2>
         ${it.subtitle ? `<p class="subt">${esc(it.subtitle)}</p>` : ''}
       </div>
@@ -88,9 +94,14 @@ async function load() {
       ${(it.points || []).length ? `<div class="points">${it.points.map(([k, v, c]) =>
         `<div class="pt"><div class="k">${esc(k)}</div><div class="v ${esc(c || '')}">${esc(v)}</div></div>`).join('')}</div>` : ''}
       ${it.watch ? `<p class="watch"><b>주목할 일정</b> · ${esc(it.watch)}</p>` : ''}
-      <div class="actions">
-        <a class="btn primary" href="${esc(it.pdf)}" target="_blank" rel="noopener">PDF 보기</a>
-        <a class="btn" href="${esc(it.pdf)}" download>내려받기</a>
+      <div class="files">${filesOf(it).map(f => `
+        <div class="file">
+          <div><b>${esc(f.label)}</b>${f.pages ? `<span class="pg">${esc(f.pages)}쪽</span>` : ''}</div>
+          <div class="actions">
+            <a class="btn${f.primary ? ' primary' : ''}" href="${esc(f.pdf)}" target="_blank" rel="noopener">보기</a>
+            <a class="btn" href="${esc(f.pdf)}" download>내려받기</a>
+          </div>
+        </div>`).join('')}
       </div>
     </article>`).join('<div style="height:12px"></div>');
 }
