@@ -93,6 +93,7 @@ jobs:
 
       - name: Collect site files
         run: |
+          mkdir -p _site
           cp index.html signals_daily.csv report.md pbr_history.csv _site/
           cp kosdaq.html _site/; [ -f kosdaq_daily.csv ] && cp kosdaq_daily.csv _site/ || true
           cp kospi_ohlc.csv kosdaq_ohlc.csv _site/ 2>/dev/null || true
