@@ -661,12 +661,15 @@ new ResizeObserver(()=>{size();analyze()}).observe($('box'));
 new MutationObserver(()=>refresh()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>refresh());
 
-$('sym').innerHTML=SYMS.map(([c,n])=>`<option value="${c}">${n} (${c})</option>`).join('');
+let LIST=SYMS.map(([code,name,tax])=>({code,name,tax,group:'기본 종목'}));
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fillSel(){const G=[...new Set(LIST.map(x=>x.group))];
+ $('sym').innerHTML=G.map(g=>`<optgroup label="${escH(g)}">`+LIST.filter(x=>x.group===g).map(x=>`<option value="${escH(x.code)}">${escH(x.name)} (${escH(x.code)})</option>`).join('')+'</optgroup>').join('')}
 function resetState(){Object.assign(st,{trades:[],lines:[],pend:null,auto:null,rulePos:null,ml:null,F:null,rp:null,ctxB:null,hover:-1});
  $('mlSplit').value='';$('srSplit').value='';
  $('mlRules').className='empty';$('mlRules').textContent='매매를 찍은 뒤 학습하기를 누르세요.';$('mlImp').innerHTML='<div class="empty">학습 후 표시됩니다.</div>';$('mlTbl').tBodies[0].innerHTML='<tr><td colspan="8" class="empty">학습 후 표시됩니다.</td></tr>';$('mlMsg').textContent='';$('mlNote').textContent='';
  $('srHabit').className='empty';$('srHabit').textContent='리플레이 중에 지지선·저항선을 긋고 학습하세요.';$('srTbl').tBodies[0].innerHTML='<tr><td colspan="7" class="empty">학습 후 표시됩니다.</td></tr>';$('srMsg').textContent='';$('srNote').textContent=''}
-function loadSym(code){const sy=SYMS.find(x=>x[0]===code)||SYMS[0];code=sy[0];$('sym').value=code;KEY='chart-practice-'+code+'-v1';
+function loadSym(code){let it=LIST.find(x=>x.code===code);if(!it&&/^[0-9A-Z]{6}$/.test(code)){it={code,name:code,tax:0,group:'직접 입력'};LIST.push(it);fillSel()}it=it||LIST[0];const sy=[it.code,it.name,it.tax];code=sy[0];$('sym').value=code;KEY='chart-practice-'+code+'-v1';
  try{history.replaceState(null,'','#'+code)}catch(_){}
  resetState();$('tax').value=sy[2];setStatus(sy[1]+' 데이터를 불러오는 중…');
  fetch('practice/'+code+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
@@ -678,7 +681,7 @@ function loadSym(code){const sy=SYMS.find(x=>x[0]===code)||SYMS[0];code=sy[0];$(
   size();refresh()}).catch(()=>setStatus(sy[1]+' 데이터를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.',1))}
 $('sym').onchange=()=>loadSym($('sym').value);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==$('sym').value)loadSym(h)});
-loadSym(location.hash.slice(1)||'069500');
+fetch('practice/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.items)&&j.items.length)LIST=j.items.filter(x=>x&&/^[0-9A-Z]{6}$/.test(x.code))}).catch(()=>{}).finally(()=>{fillSel();loadSym(location.hash.slice(1)||'069500')});
 }
 </script>
 </body>

@@ -205,6 +205,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
   <section class="panel">
     <div class="chart-head">
       <p class="label" style="margin:0" id="chartTitle">종목 차트</p>
+      <a class="btn" id="practiceLink" href="practice.html" hidden>이 종목으로 차트 매매 연습 →</a>
       <div class="ctrls">
         <div class="seg" id="tfSeg" role="group" aria-label="봉 단위">
           <button type="button" data-tf="day" aria-pressed="true">일봉</button>
@@ -1241,6 +1242,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
       OHLC = rows.slice(1).map((x) => ({ d: parseDate(x[0]), o: +x[ix('open')], h: +x[ix('high')], l: +x[ix('low')], c: +x[ix('close')] })).filter((x) => x.d && x.c > 0);
       attachDailyOhlc(M0, OHLC); MD = M0; M = M0; M0.others = []; loadLevels();
       $('chartTitle').textContent = `${it.name} 차트`;
+      $('practiceLink').href = 'practice.html#' + it.code; $('practiceLink').hidden = false;
       sourceDesc = `${it.name} · ${M.n.toLocaleString('ko-KR')}거래일 · ${fmtD(M.dates[0])} ~ ${fmtD(M.dates[M.n - 1])}`;
       endIdx = null;
       if (tf === 'week') await setTf('week'); else renderAll();
