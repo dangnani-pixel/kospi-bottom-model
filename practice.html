@@ -188,6 +188,7 @@ const ds=i=>{const s=String(st.d[i]);return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.
 const dsd=i=>ds(i).slice(0,10);
 const dkey=v=>{const n=+String(v).replaceAll('-','');return st.tf==='60'?n*100:n};
 const MAV=()=>st.maType==='HMA'?st.hma:st.ema;
+const maCol=(n,c)=>st.maType==='HMA'&&+n===200?'#e8002d':c;  // HMA 200은 빨강
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color};
 function setStatus(t,w){const s=$('status');s.textContent=t;s.className=w?'warn':''}
@@ -247,7 +248,7 @@ function draw(){
   const y1=Y(Math.max(st.o[i],st.c[i])),y2=Y(Math.min(st.o[i],st.c[i]));if(b>2)ctx.fillRect(x-cw/2,y1,cw,Math.max(1,y2-y1))}
  // EMA
  ctx.lineWidth=1.5;
- for(const [n,col] of EMAS){if(!st.emaOn[n])continue;ctx.strokeStyle=col;ctx.beginPath();let on=false;for(let i=i0;i<=i1;i++){const v=MAV()[n][i];if(isNaN(v)){on=false;continue}const x=X(i),y=Y(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke()}
+ for(const [n,col] of EMAS){if(!st.emaOn[n])continue;ctx.strokeStyle=maCol(n,col);ctx.beginPath();let on=false;for(let i=i0;i<=i1;i++){const v=MAV()[n][i];if(isNaN(v)){on=false;continue}const x=X(i),y=Y(v);on?ctx.lineTo(x,y):ctx.moveTo(x,y);on=true}ctx.stroke()}
  ctx.save();ctx.beginPath();ctx.rect(0,0,pw(),pH+1);ctx.clip();
  // 자동 선
  if(st.auto&&$('srShow').checked){ctx.lineWidth=1.2;ctx.setLineDash([2,3]);
@@ -287,7 +288,7 @@ function draw(){
  const k=hv>=0&&hv<st.N?hv:i1;
  const chg=k>0?st.c[k]/st.c[k-1]-1:0;
  const parts=[[ds(k),ink],['시 '+fmt(st.o[k]),ink],['고 '+fmt(st.h[k]),ink],['저 '+fmt(st.l[k]),ink],['종 '+fmt(st.c[k]),ink],[pct(chg,2),chg>=0?up:dn]];
- for(const [n,col] of EMAS)if(st.emaOn[n]&&!isNaN(MAV()[n][k]))parts.push([st.maType+n+' '+fmt(MAV()[n][k]),col]);
+ for(const [n,col] of EMAS)if(st.emaOn[n]&&!isNaN(MAV()[n][k]))parts.push([st.maType+n+' '+fmt(MAV()[n][k]),maCol(n,col)]);
  if(!isNaN(st.rsi[k]))parts.push(['주봉RSI '+st.rsi[k].toFixed(1)+(st.wup[k]===1?' · 주봉 상승 시그널':''),st.wup[k]===1?mag:mute]);
  ctx.font='600 12px Overpass,system-ui,sans-serif';ctx.textBaseline='top';
  let tx=8,ty=6;for(const [t,col] of parts){const w=ctx.measureText(t).width+12;if(tx+w>pw()-4){tx=8;ty+=17}ctx.fillStyle=panel;ctx.globalAlpha=.8;ctx.fillRect(tx-3,ty-2,w-6,16);ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fillText(t,tx,ty);tx+=w}
@@ -354,7 +355,7 @@ let clearArm=0;
 $('clear').onclick=()=>{if(!st.trades.length)return;if(Date.now()-clearArm>3000){clearArm=Date.now();$('clear').textContent='한 번 더 누르면 삭제';setTimeout(()=>$('clear').textContent='전체 지우기',3000);return}
  st.trades=[];$('clear').textContent='전체 지우기';setMode2('buy');setStatus('모든 매매를 지웠습니다.');save();refresh()};
 $('basis').onchange=()=>{save();refresh()};$('tax').oninput=()=>{save();refresh()};$('fee').oninput=()=>{save();refresh()};
-function chips(){$('emaChips').innerHTML=EMAS.map(([n,c])=>`<button class="chip" data-n="${n}" aria-pressed="${!!st.emaOn[n]}"><i style="background:${c}"></i>${st.maType} ${n}</button>`).join('')}
+function chips(){$('emaChips').innerHTML=EMAS.map(([n,c])=>`<button class="chip" data-n="${n}" aria-pressed="${!!st.emaOn[n]}"><i style="background:${maCol(n,c)}"></i>${st.maType} ${n}</button>`).join('')}
 try{const m=localStorage.getItem('chart-practice-ma');if(m==='HMA'||m==='EMA')st.maType=m}catch(_){}
 st.maType=st.maType||'EMA';$('maType').value=st.maType;chips();
 $('maType').onchange=()=>{st.maType=$('maType').value;try{localStorage.setItem('chart-practice-ma',st.maType)}catch(_){}chips();draw()};
