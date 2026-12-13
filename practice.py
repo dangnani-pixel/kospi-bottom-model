@@ -2,7 +2,12 @@
 
 기본 9종목과, new_highs.py가 만든 highs/list.json의 52주 신고가 종목(채권·머니마켓형 제외)의
 네이버 금융 일봉(상장 이후 최대 6000거래일)을 받아 practice/<종목코드>.json으로 저장한다.
-practice/list.json에는 페이지의 종목 선택 목록(코드, 이름, 묶음, 매도세 %)을 쓴다.
+practice/list.json에는 페이지의 종목 선택 목록(코드, 이름, 묶음, 매도세 %, 봉 단위)을 쓴다.
+
+기본 9종목은 60분봉도 만든다(practice/<코드>_60.json, 날짜 칸은 YYYYMMDDHH). Yahoo Finance 60분봉(최근 약 2년)은
+09~14시 봉만 있고 15:00~15:30(종가 단일가 포함)이 빠져 있어, 그 구간을 네이버 일봉으로 채운 15시 봉을 붙인다:
+시가 = 14시 봉 종가, 종가 = 그날 종가, 고가·저가 = 그날 고가·저가가 앞 봉들 밖에 있으면 그 값, 아니면 시가·종가 중 큰·작은 값,
+거래량 = 그날 거래량 - 앞 봉 거래량 합. 값이 빈 봉은 버린다.
 형식: {"d": [YYYYMMDD...], "o": [...], "h": [...], "l": [...], "c": [...], "v": [...]}
 거래정지일처럼 시가·고가·저가가 0인 날은 종가로 채운다. 장중(15:40 KST 전)에 실행하면 오늘 값은 뺀다.
 저장소에는 커밋하지 않고 사이트에만 배포.
@@ -50,14 +55,41 @@ def fetch(code: str) -> dict:
     return {k: [int(round(x)) for x in df[k]] for k in ["d", "o", "h", "l", "c", "v"]}
 
 
+def fetch_60(code: str, day: dict) -> dict:
+    raw = json.loads(http_get(f"https://query1.finance.yahoo.com/v8/finance/chart/{code}.KS?interval=60m&range=730d"))
+    r = raw["chart"]["result"][0]
+    q = r["indicators"]["quote"][0]
+    df = pd.DataFrame({"t": pd.to_datetime(r["timestamp"], unit="s", utc=True).tz_convert("Asia/Seoul"),
+                       "o": q["open"], "h": q["high"], "l": q["low"], "c": q["close"], "v": q["volume"]}).dropna(subset=["o", "h", "l", "c"])
+    df = df[(df["c"] > 0) & (df["t"].dt.hour >= 9) & (df["t"].dt.hour <= 14)]
+    df["v"] = df["v"].fillna(0)
+    daily = pd.DataFrame(day).set_index("d")
+    rows = []
+    for d, g in df.groupby(df["t"].dt.strftime("%Y%m%d").astype(int)):
+        if d not in daily.index:
+            continue  # 일봉이 없는 날(장중·휴장 표시 오류)은 쓰지 않음
+        g = g.sort_values("t")
+        for _, x in g.iterrows():
+            rows.append([d * 100 + x["t"].hour, x["o"], x["h"], x["l"], x["c"], x["v"]])
+        dd = daily.loc[d]
+        o, c = float(g["c"].iloc[-1]), float(dd["c"])
+        h = float(dd["h"]) if dd["h"] > g["h"].max() else max(o, c)
+        lo = float(dd["l"]) if dd["l"] < g["l"].min() else min(o, c)
+        rows.append([d * 100 + 15, o, max(h, o, c), min(lo, o, c), c, max(0.0, float(dd["v"]) - float(g["v"].sum()))])
+    if len(rows) < 300:
+        raise ValueError(f"{code} 60분봉이 {len(rows)}개뿐")
+    out = pd.DataFrame(rows, columns=["d", "o", "h", "l", "c", "v"])
+    return {k: [int(round(x)) for x in out[k]] for k in ["d", "o", "h", "l", "c", "v"]}
+
+
 def targets() -> list[dict]:
-    items = [{"code": c, "name": n, "group": "기본 종목", "tax": 0.2 if c in ("005930", "000660") else 0} for c, n in SYMBOLS.items()]
+    items = [{"code": c, "name": n, "group": "기본 종목", "tax": 0.2 if c in ("005930", "000660") else 0, "tf": ["day", "60"]} for c, n in SYMBOLS.items()]
     path = OUT / "highs" / "list.json"
     if path.exists():
         try:
             hl = json.loads(path.read_text(encoding="utf-8"))
             for it in hl.get("items", []):
-                if it.get("cash_like") or it["code"] in SYMBOLS:
+                if it.get("cash_like") or it["code"] in SYMBOLS or 52 not in it.get("periods", [52]):
                     continue
                 items.append({"code": it["code"], "name": it["name"], "group": f"52주 신고가 ({hl.get('date', '')})",
                               "tax": 0.2 if it.get("type") == "주식" else 0})
@@ -76,6 +108,14 @@ def main() -> int:
         try:
             data = fetch(it["code"])
             (DIR / f"{it['code']}.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+            if "60" in it.get("tf", []):
+                try:
+                    h = fetch_60(it["code"], data)
+                    (DIR / f"{it['code']}_60.json").write_text(json.dumps(h, separators=(",", ":")), encoding="utf-8")
+                    print(f"  {it['name']} 60분봉 {len(h['d'])}개 ({h['d'][0]} ~ {h['d'][-1]})")
+                except Exception as e:  # noqa: BLE001
+                    it["tf"] = ["day"]
+                    print(f"  {it['name']}({it['code']}) 60분봉 실패:", e)
             return it, len(data["d"]), None
         except Exception as e:  # noqa: BLE001
             return it, 0, e
