@@ -439,7 +439,7 @@ $('sample').onclick=()=>{const a0=Math.max(260,Math.floor(st.N*0.2)),stp=Math.fl
  st.trades=[0,1,2,3,4,5].map(k=>({b:a0+k*stp,s:Math.min(st.N-2,a0+k*stp+Math.floor(stp*0.55))}));
  setMode2('buy');setStatus('예시 매매 6건을 불러왔습니다. 자유롭게 지우고 다시 찍어 보세요.');save();refresh();st.L0=st.trades[0].b-30;st.nb=Math.max(st.nb,600);clampView();draw()};
 function save(){try{localStorage.setItem(KEY,JSON.stringify({t:st.trades,lines:st.lines,basis:$('basis').value,fee:$('fee').value,tax:$('tax').value}))}catch(_){}}
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(!j)return;const ok=t=>t&&Number.isInteger(t.b)&&t.b>=0&&t.b<st.N&&(t.s==null||(Number.isInteger(t.s)&&t.s>t.b&&t.s<st.N));
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||(KEY==='chart-practice-069500-v1'?localStorage.getItem('k200-trades-v1'):null)||'null');if(!j)return;const ok=t=>t&&Number.isInteger(t.b)&&t.b>=0&&t.b<st.N&&(t.s==null||(Number.isInteger(t.s)&&t.s>t.b&&t.s<st.N));
  st.trades=(j.t||[]).filter(ok);const okL=l=>l&&['S','R','T'].includes(l.t)&&Number.isInteger(l.i)&&l.i>=0&&l.i<st.N&&isFinite(l.p)&&Number.isInteger(l.at)&&l.at<st.N&&(l.t!=='T'||(Number.isInteger(l.i2)&&l.i2>l.i&&l.i2<st.N&&isFinite(l.p2)));st.lines=(j.lines||[]).filter(okL);if(j.basis)$('basis').value=j.basis;if(j.fee!=null)$('fee').value=j.fee;if(j.tax!=null)$('tax').value=j.tax}catch(_){}}
 
 /* ---------- 리플레이 ---------- */
