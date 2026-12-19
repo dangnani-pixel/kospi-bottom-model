@@ -12,17 +12,18 @@
   --bg: #F3F5F8; --panel: #FFFFFF; --ink: #18212E; --muted: #5E6B7D; --line: #D9DEE6; --faint: #EBEEF3;
   --accent: #2F5BD3; --bad: #D2443A; --good: #1F8A70; --warn: #C98512;
   --a-kospi: #D9480F; --a-spy: #2F5BD3; --a-tlt: #0C8599; --a-gld: #B08900; --a-cash: #A8B1BF;
+  --r-sam: #1C4FD6; --r-hyn: #C2255C; --r-ndq: #7048E8; --r-usd: #2B8A3E; --r-ust: #0C8599; --r-wti: #B35C00;
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
   --accent: #7C9BFF; --bad: #F0695F; --good: #3FC29C; --warn: #E3A43A;
-  --a-kospi: #FF8A4C; --a-spy: #7C9BFF; --a-tlt: #3BC9DB; --a-gld: #E0B83A; --a-cash: #5B6576; color-scheme: dark; } }
+  --a-kospi: #FF8A4C; --a-spy: #7C9BFF; --a-tlt: #3BC9DB; --a-gld: #E0B83A; --a-cash: #5B6576; --r-sam: #6F95FF; --r-hyn: #F06595; --r-ndq: #A78BFA; --r-usd: #51CF66; --r-ust: #3BC9DB; --r-wti: #FFA94D; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
   --accent: #7C9BFF; --bad: #F0695F; --good: #3FC29C; --warn: #E3A43A;
-  --a-kospi: #FF8A4C; --a-spy: #7C9BFF; --a-tlt: #3BC9DB; --a-gld: #E0B83A; --a-cash: #5B6576; color-scheme: dark; }
+  --a-kospi: #FF8A4C; --a-spy: #7C9BFF; --a-tlt: #3BC9DB; --a-gld: #E0B83A; --a-cash: #5B6576; --r-sam: #6F95FF; --r-hyn: #F06595; --r-ndq: #A78BFA; --r-usd: #51CF66; --r-ust: #3BC9DB; --r-wti: #FFA94D; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
@@ -87,6 +88,12 @@ td.num { font-family: var(--f-mono); }
   .readout { font-size: .74rem; }
   .legend { font-size: .78rem; }
 }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { font: 600 .95rem var(--f-body); background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); padding: 8px 16px 9px; cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tabpane { display: grid; gap: 20px; min-width: 0; }
+.chk { font-weight: 600; } .chk.y { color: var(--good); } .chk.n { color: var(--muted); }
 .foot { color: var(--muted); font-size: .82rem; max-width: 85ch; }
 .foot li { margin: 3px 0; }
 </style>
@@ -96,7 +103,8 @@ td.num { font-family: var(--f-mono); }
   <header>
     <div>
       <h1>다자산 배분 전략</h1>
-      <p class="sub">코스피·미국 주식·미국 장기국채·금을 원화로 섞고, 자산별 추세와 포트폴리오 변동성(연 10%)으로 비중을 정합니다. 매월 말 미국 종가 기준으로 비중을 정하고, 코스피 몫은 매일 사이트 판정으로 거릅니다.</p>
+      <p class="sub" id="subA">코스피·미국 주식·미국 장기국채·금을 원화로 섞고, 자산별 추세와 포트폴리오 변동성(연 10%)으로 비중을 정합니다. 매월 말 미국 종가 기준으로 비중을 정하고, 코스피 몫은 매일 사이트 판정으로 거릅니다.</p>
+      <p class="sub" id="subB" hidden>국내 상장 6종목(삼성전자·SK하이닉스·미국나스닥100·미국달러선물·미국채10년선물·WTI원유선물) 가운데 추세가 살아 있는 상위 2종목에 나눠 담고, 한 종목은 70%까지만 담습니다. 매일 장 마감 종가로 판단해 다음 거래일 시가에 맞춥니다.</p>
     </div>
     <div class="loader">
       <a class="btn" href="index.html">← 코스피</a>
@@ -104,6 +112,12 @@ td.num { font-family: var(--f-mono); }
       <button class="btn" id="reloadBtn" type="button">데이터 다시 불러오기</button>
     </div>
   </header>
+  <nav class="tabs" role="tablist" aria-label="전략 선택">
+    <button type="button" role="tab" id="tabBtnA" data-tab="A" aria-controls="tabA" aria-selected="true">위험균형 4자산</button>
+    <button type="button" role="tab" id="tabBtnB" data-tab="B" aria-controls="tabB" aria-selected="false">6종목 순환</button>
+  </nav>
+
+  <div class="tabpane" id="tabA" role="tabpanel" aria-labelledby="tabBtnA">
   <div class="meta" id="source"></div>
   <div class="err" id="err" hidden></div>
 
@@ -157,6 +171,60 @@ td.num { font-family: var(--f-mono); }
       <li>참고용 분석이며 매수·매도 판단이나 투자 자문이 아닙니다.</li>
     </ul>
   </section>
+  </div>
+
+  <div class="tabpane" id="tabB" role="tabpanel" aria-labelledby="tabBtnB" hidden>
+  <div class="meta" id="rSource"></div>
+  <div class="err" id="rErr" hidden></div>
+
+  <section class="todo">
+    <div class="panel">
+      <p class="label">지금 해야 할 것</p>
+      <p class="action" id="rAction">–</p>
+      <ol class="steps" id="rSteps"></ol>
+    </div>
+    <div class="panel">
+      <p class="label">목표 비중 (자산 100 기준)</p>
+      <div class="bar" id="rBar"></div>
+      <div class="legend" id="rLegend"></div>
+      <div class="meta" id="rNote" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="rStTitle">종목별 상태</h2>
+    <p class="meta" style="margin:0 0 10px">후보 진입: PVI 신호(EMA20)가 오르고(PVI ●) EMA 5 &gt; 20 &gt; 60(정배열 ●)이면 후보가 됩니다. 후보 해제: 종가가 EMA200 이상이면 EMA60 아래, EMA200 아래이면 EMA20 아래로 마감. 후보 구성이 바뀐 날에만 EMA20 기울기 상위 2종목에 기울기 비례로 나눕니다.</p>
+    <div class="tbl"><table id="rTable"><thead><tr><th>종목</th><th>목표</th><th>후보</th><th style="text-align:left">진입 조건</th><th class="hs">해제선</th><th>해제선 대비</th><th class="hs">EMA20 기울기</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="chart-head"><h2>전략 누적 성과 vs KODEX 200 보유 (로그 눈금)</h2><div class="seg" id="rEqSeg"></div></div>
+    <div class="legend" id="rEqLegend" style="margin-bottom:6px"></div>
+    <div class="cv"><canvas id="rEqCv"></canvas></div>
+    <div class="readout" id="rEqRead"></div>
+    <p class="label" style="margin-top:12px">전략(세전) 고점 대비 낙폭</p>
+    <div class="cv"><canvas id="rDdCv"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <h2>최근 비중 변경 (체결일 기준)</h2>
+    <div class="tbl"><table id="rChg"><thead><tr><th>체결일</th><th style="text-align:left">비중</th></tr></thead><tbody></tbody></table></div>
+    <div class="meta" id="rChgNote" style="margin-top:8px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>과거 성과 (비용 가정 포함, 500만 원 모의 체결)</h2>
+    <div class="tbl"><table id="rMetrics"><thead><tr><th>구간</th><th>누적</th><th>연 수익</th><th>최대 낙폭</th><th>세후 연</th><th class="hs">세후 낙폭</th><th class="hs">1.1배 연</th><th class="hs">1.1배 낙폭</th><th>KODEX 200 연</th><th class="hs">KODEX 200 낙폭</th></tr></thead><tbody></tbody></table></div>
+    <ul class="foot">
+      <li>종목 구성과 규칙은 2021~2026년 자료를 보고 고른 것입니다. 2025년 이후 수익의 대부분은 2026년 한 해(SK하이닉스·원유)에서 나와서, 앞으로의 성과는 표보다 낮을 수 있습니다.</li>
+      <li>위험관리 규칙 192가지 조합(시장 필터·ATR 손절·계좌 손실 시 매매 중단 등)을 2021~2024년으로 고르고 2025년 이후로 확인했을 때, 과거 상위 조합이 이 단순한 70% 상한보다 못했습니다. 그래서 상한 하나만 둔 규칙을 씁니다.</li>
+      <li>세후: 주식형이 아닌 ETF 4종(나스닥100·달러선물·미국채선물·원유선물)의 매매차익에 매도할 때마다 15.4%를 뗐습니다. 손실은 상계하지 않고, 과표기준가 대신 실제 차익을 써서 세금을 크게 잡은 추정입니다. 금융소득이 연 2,000만 원을 넘을 때의 종합과세는 반영하지 않았습니다.</li>
+      <li>비용 가정: 편도 수수료 0.015%, 슬리피지 0.05%, 삼성전자·SK하이닉스 매도세 0.2%. 다음 거래일 시가에 정수 주식 수로 체결했다고 가정합니다. 배당·분배금과 예수금 이자는 빠져 있습니다.</li>
+      <li>1.1배(비교용): KODEX 200이 종가 &gt; EMA20 &gt; EMA60 &gt; EMA200이고 EMA200이 오를 때 목표 비중에 1.1을 곱합니다(종목당 70% 상한 유지, 차입 연 6%). 신용 가능 종목·담보비율·반대매매는 반영하지 않았습니다.</li>
+      <li>참고용 분석이며 매수·매도 판단이나 투자 자문이 아닙니다.</li>
+    </ul>
+  </section>
+  </div>
 </div>
 
 <script>
@@ -352,7 +420,7 @@ function renderWeights() {
 let rzT = null, lastW = window.innerWidth;
 window.addEventListener('resize', () => {
   if (window.innerWidth === lastW) return;   // 휴대폰에서 주소창이 접힐 때(높이만 바뀜)는 다시 그리지 않음
-  lastW = window.innerWidth; clearTimeout(rzT); rzT = setTimeout(() => redraws.forEach(f => f()), 120);
+  lastW = window.innerWidth; clearTimeout(rzT); rzT = setTimeout(() => (TAB === 'B' ? rRedraws : redraws).forEach(f => f()), 120);
 });
 
 function renderMetrics() {
@@ -372,7 +440,128 @@ async function load() {
   renderTodo(); renderAssets(); segButtons(document.getElementById('assetSeg'), [[1, '1년'], [3, '3년']], STATE.assetRange, x => { STATE.assetRange = x; redraws.slice(0, 4).forEach(f => f()); }); renderEquity(); renderWeights(); renderMetrics();
 }
 document.getElementById('reloadBtn').addEventListener('click', () => location.reload());
-load();
+
+// ---------- 6종목 순환 ----------
+const RK = ['sam', 'hyn', 'ndq', 'usd', 'ust', 'wti'];
+const RS = { sam: '삼성전자', hyn: 'SK하이닉스', ndq: '미국나스닥100', usd: '미국달러선물', ust: '미국채10년', wti: 'WTI원유', cash: '현금' };
+const rcol = k => k === 'cash' ? css('--a-cash') : css('--r-' + k);
+const rRedraws = [];
+let R = null, rState = { eqRange: 0 }, TAB = 'A', rLoaded = false;
+const signed = (x, d = 1) => (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
+const mix = w => { const p = RK.map((k, i) => [k, w[i]]).filter(x => x[1] > 0.0005); const c = 1 - w.reduce((a, b) => a + b, 0);
+  return (p.length ? p.map(([k, v]) => `${RS[k]} ${pct(v, 0)}`).join(', ') : '') + (c > 0.0005 ? (p.length ? ', ' : '') + `현금 ${pct(c, 0)}` : ''); };
+
+function renderRotTodo() {
+  const now = R.target_now, cur = R.applied, held = RK.filter((k, i) => now[i] > 0.0005);
+  const cands = R.assets.filter(a => a.candidate);
+  let action; const steps = [];
+  if (R.rebalance_next) {
+    action = `후보가 바뀌었습니다. 다음 거래일 시가에 목표 비중을 ${mix(now)}로 맞추십시오.`;
+    RK.forEach((k, i) => { if (Math.abs(now[i] - cur[i]) > 0.0005) steps.push(`${RS[k]}: ${pct(cur[i], 0)} → <b>${pct(now[i], 0)}</b>`); });
+  } else {
+    action = held.length ? `바꿀 것 없음. ${mix(now)}를 유지하십시오.` : '바꿀 것 없음. 전액 현금(예수금·단기 금리 상품)으로 기다리십시오.';
+  }
+  steps.push(`후보 ${cands.length}개${cands.length ? ': ' + cands.map(a => RS[a.key]).join(', ') : ''}${cands.length > 2 ? ' (기울기 상위 2개만 보유)' : ''}`);
+  const idle = cands.filter(a => a.target < 0.0005);
+  if (idle.length) steps.push(`후보지만 비중 0%: ${idle.map(a => RS[a.key]).join(', ')} (비중을 정한 날 EMA20 기울기가 0 이하였거나 상위 2개 밖)`);
+  if (R.last_change) steps.push(`마지막 비중 변경: ${R.last_change} 체결 (${mix(R.applied) || '현금 100%'})`);
+  steps.push('매일 장 마감 종가로 다시 판단합니다. 후보 구성이 바뀔 때만 다음 거래일 시가에 거래합니다.');
+  document.getElementById('rAction').textContent = action;
+  document.getElementById('rSteps').innerHTML = steps.map(x => `<li>${x}</li>`).join('');
+  const parts = RK.map((k, i) => [k, now[i]]).concat([['cash', Math.max(0, 1 - now.reduce((a, b) => a + b, 0))]]);
+  document.getElementById('rBar').innerHTML = parts.filter(p => p[1] > 0.0005).map(([k, w]) => `<span style="width:${w * 100}%;background:${rcol(k)}" title="${RS[k]} ${pct(w)}"></span>`).join('');
+  document.getElementById('rLegend').innerHTML = parts.filter(p => p[1] > 0.0005 || p[0] !== 'cash').map(([k, w]) => `<span><i style="background:${rcol(k)}"></i>${RS[k]} ${pct(w, 0)}</span>`).join('');
+  document.getElementById('rNote').textContent = R.rebalance_next
+    ? `지금 보유 비중(${R.last_change || '-'} 체결): ${mix(cur) || '현금 100%'}. 위 막대는 다음 거래일에 맞출 목표입니다.`
+    : `종목당 최대 ${pct(R.cap, 0)}, 후보가 한 종목뿐이면 나머지는 현금입니다. 비중은 순위만 바뀌어서는 바꾸지 않습니다.`;
+}
+
+function renderRotTable() {
+  document.getElementById('rStTitle').textContent = `종목별 상태 (${R.asof} 종가)`;
+  const yn = (b, y = '충족', n = '아님') => `<span class="chk ${b ? 'y' : 'n'}">${b ? y : n}</span>`;
+  document.querySelector('#rTable tbody').innerHTML = R.assets.map(a => `<tr>
+    <td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:${rcol(a.key)}"></i><span class="nm-l">${a.name}</span><span class="nm-s">${RS[a.key]}</span></td>
+    <td class="num"><b>${pct(a.target, 0)}</b></td>
+    <td><span class="pill ${a.candidate ? 'on' : 'off'}">${a.candidate ? '후보' : '아님'}</span></td>
+    <td style="text-align:left;white-space:normal"><span style="white-space:nowrap">${yn(a.pvi_up, '●', '○')} PVI</span> <span style="white-space:nowrap">${yn(a.aligned, '●', '○')} 정배열</span></td>
+    <td class="num hs">${a.exit_line} ${won(a.exit_value)}</td>
+    <td class="num"><span class="${a.exit_gap >= 0 ? 'chg-up' : 'chg-dn'}">${signed(a.exit_gap)}</span></td>
+    <td class="num hs">${signed(a.slope20, 2)}</td></tr>`).join('');
+}
+
+function renderRotEquity() {
+  const E = R.equity;
+  document.getElementById('rEqLegend').innerHTML = `<span><i style="background:${css('--accent')}"></i>전략(세전)</span><span><i style="background:${css('--good')}"></i>전략(세후 추정)</span><span><i style="background:${col('kospi')}"></i>KODEX 200 보유</span><span class="meta">구간 시작 = 1</span>`;
+  const cv = document.getElementById('rEqCv'), dv = document.getElementById('rDdCv'); let cur = null, ch = [], v = null;
+  const view = () => {
+    const s0 = sliceFrom(E.dates, rState.eqRange), ds = E.dates.slice(s0), nz = a => a.slice(s0).map(x => x / a[s0]);
+    const st = nz(E.strategy), at = nz(E.after_tax), kp = nz(E.kodex200);
+    let m = -Infinity; const dd = st.map(x => { m = Math.max(m, x); return x / m - 1; });
+    return { ds, st, at, kp, dd };
+  };
+  const draw = () => {
+    v = view();
+    ch = [lineChart(cv, v.ds, [{ y: v.kp, color: col('kospi'), width: 1.3 }, { y: v.at, color: css('--good'), width: 1.3 }, { y: v.st, color: css('--accent'), width: 2 }], { h: 300, hN: 240, log: true, fmt: x => x.toFixed(x < 2 ? 2 : 1), cursor: cur }),
+      lineChart(dv, v.ds, [{ y: v.dd, color: css('--bad'), width: 1.3, fill: true }], { h: 110, hN: 100, zeroTop: true, fmt: x => (x * 100).toFixed(0) + '%', cursor: cur })];
+  };
+  const text = i => `${v.ds[i]}  세전 ${v.st[i].toFixed(2)}  세후 ${v.at[i].toFixed(2)}  KODEX 200 ${v.kp[i].toFixed(2)}  낙폭 ${(v.dd[i] * 100).toFixed(1)}%`;
+  const rd = i => { cur = i; draw(); document.getElementById('rEqRead').textContent = text(i); };
+  const reset = () => { cur = null; draw(); document.getElementById('rEqRead').textContent = text(v.ds.length - 1); };
+  reset(); rRedraws.push(reset);
+  hover(cv, () => ch[0], rd); hover(dv, () => ch[1], rd);
+  segButtons(document.getElementById('rEqSeg'), [[1, '1년'], [3, '3년'], [0, '전체']], rState.eqRange, x => { rState.eqRange = x; reset(); });
+}
+
+function renderRotChanges() {
+  const rows = R.changes.slice().reverse().slice(0, 12);
+  document.querySelector('#rChg tbody').innerHTML = rows.map(c => {
+    const segs = RK.map((k, i) => [k, c.w[i]]).filter(x => x[1] > 0.0005);
+    const sw = segs.map(([k, w]) => `<span style="display:inline-block;width:${Math.max(2, w * 70)}px;height:10px;border-radius:2px;background:${rcol(k)};margin-right:2px;vertical-align:0"></span>`).join('');
+    return `<tr><td class="num">${c.date}</td><td style="text-align:left;white-space:normal">${sw}${sw ? ' ' : ''}${mix(c.w) || '현금 100%'}</td></tr>`;
+  }).join('');
+  document.getElementById('rChgNote').textContent = `${R.start} 이후 비중 변경 ${R.n_changes}회 (연 ${(R.n_changes / R.years).toFixed(0)}회 꼴). 최근 12회만 표시.`;
+}
+
+function renderRotMetrics() {
+  const nm = r => r.name === '전체' ? `전체 ${r.from.slice(0, 4)}~` : r.name;
+  document.querySelector('#rMetrics tbody').innerHTML = R.metrics.map(r => `<tr><td>${nm(r)}</td>
+    <td class="num">${signed(r.pre.ret, 0)}</td><td class="num"><b>${pct(r.pre.cagr)}</b></td><td class="num">-${pct(r.pre.mdd)}</td>
+    <td class="num">${pct(r.post.cagr)}</td><td class="num hs">-${pct(r.post.mdd)}</td>
+    <td class="num hs">${pct(r.lev.cagr)}</td><td class="num hs">-${pct(r.lev.mdd)}</td>
+    <td class="num">${pct(r.kodex200.cagr)}</td><td class="num hs">-${pct(r.kodex200.mdd)}</td></tr>`).join('');
+}
+
+async function loadRot() {
+  const err = document.getElementById('rErr'); err.hidden = true;
+  try {
+    const r = await fetch('rotation/rotation.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    R = await r.json();
+  } catch (e) { err.textContent = '자료를 불러오지 못했습니다: ' + e.message; err.hidden = false; return; }
+  rLoaded = true;
+  document.getElementById('rSource').innerHTML = `<b>${R.asof}</b> 종가 기준 · 자료: 네이버 금융 일봉(6종목, KODEX 200) · 모의 시작 ${R.start}, 500만 원 · 계산 ${new Date(R.updated).toLocaleString('ko-KR')}`;
+  renderRotTodo(); renderRotTable(); renderRotEquity(); renderRotChanges(); renderRotMetrics();
+}
+
+function showTab(t, push = true) {
+  TAB = t;
+  ['A', 'B'].forEach(x => {
+    document.getElementById('tab' + x).hidden = x !== t;
+    document.getElementById('sub' + x).hidden = x !== t;
+    document.getElementById('tabBtn' + x).setAttribute('aria-selected', x === t);
+  });
+  if (push) history.replaceState(null, '', t === 'B' ? '#rotation' : location.pathname + location.search);
+  if (t === 'B') { if (!rLoaded) loadRot(); else rRedraws.forEach(f => f()); }
+  else if (J) redraws.forEach(f => f());
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const t = TAB === 'A' ? 'B' : 'A'; showTab(t); document.getElementById('tabBtn' + t).focus();
+});
+const startTab = location.hash === '#rotation' ? 'B' : 'A';
+load().then(() => { if (startTab === 'A') redraws.forEach(f => f()); });
+if (startTab === 'B') showTab('B', false);
 </script>
 </body>
 </html>

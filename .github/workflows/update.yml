@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 수동 실행
   push:
     branches: [main]
-    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
+    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
 
 permissions:
   contents: write
@@ -81,6 +81,11 @@ jobs:
         continue-on-error: true
         run: python alloc.py
 
+      # practice.py가 받아 둔 practice/<코드>.json(네이버 일봉)을 쓰고, 없으면 직접 받는다
+      - name: 6-asset rotation (Top2 + 70% cap, site only)
+        continue-on-error: true
+        run: python rotation.py
+
       - name: Commit new data
         if: steps.model.outcome == 'success'
         run: |
@@ -103,6 +108,7 @@ jobs:
           cp kospi_ohlc.csv kosdaq_ohlc.csv _site/ 2>/dev/null || true
           [ -f exports_monthly.csv ] && cp exports_monthly.csv _site/ || true
           cp alloc.html _site/; [ -d alloc ] && cp -r alloc _site/ || true
+          [ -d rotation ] && cp -r rotation _site/ || true
           cp highs.html _site/; [ -d highs ] && cp -r highs _site/ || true
           cp practice.html _site/; [ -d practice ] && cp -r practice _site/ || true
           [ -d levels ] && cp -r levels _site/ || true
