@@ -241,6 +241,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
           <button type="button" data-ind="macd" aria-pressed="false">MACD</button>
           <button type="button" data-ind="disp" aria-pressed="false">이격도</button>
           <button type="button" data-ind="vol" aria-pressed="false" title="20일 실현변동성과 진정 기준선(최근 60거래일 고점 × 0.7)">변동성</button>
+          <button type="button" data-ind="hmm" aria-pressed="false" title="3국면 HMM(수익률·변동성·신용·환율·금리)으로 본 저변동·중간·고변동(위기) 국면 확률. 그날까지의 데이터만 사용">HMM 국면</button>
           <button type="button" data-ind="exp" aria-pressed="false" title="관세청 월별 수출액 ÷ 조업일수(평일 1, 토요일 0.5, 일요일·공휴일 0)">일평균 수출</button>
         </span></span>
       <span class="ctl"><input id="allStates" type="checkbox"><label for="allStates" class="soft">다른 판정 구간도 표시</label></span>
@@ -479,7 +480,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     const a = JSON.parse(localStorage.getItem('ma-list') || 'null');
     if (Array.isArray(a)) MAS = a.filter((m) => MA_TYPES.includes(m.type) && m.n >= 2 && m.n <= 500).slice(0, MA_MAX);
     const b = JSON.parse(localStorage.getItem('ind-list') || '[]');
-    if (Array.isArray(b)) INDS = new Set(b.filter((k) => ['bb', 'st', 'rsi', 'macd', 'disp', 'exp', 'vol'].includes(k)));
+    if (Array.isArray(b)) INDS = new Set(b.filter((k) => ['bb', 'st', 'rsi', 'macd', 'disp', 'exp', 'vol', 'hmm'].includes(k)));
   } catch (_) {}
   const saveUi = () => { try { localStorage.setItem('ma-list', JSON.stringify(MAS)); localStorage.setItem('ind-list', JSON.stringify([...INDS])); } catch (_) {} };
   const maKey = (m) => 'ma:' + m.type + ':' + m.n;
@@ -604,9 +605,9 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     const host = $('chart');
     const W = Math.max(300, host.clientWidth);
     const narrow = W < 560;
-    const L = narrow ? 46 : 104, R = overlay ? 52 : 14, T = 10;
+    const L = narrow ? 46 : 104, R = overlay ? 52 : 14, R0 = R, T = 10;
     const PH = narrow ? Math.round(Math.min(380, Math.max(260, W * 0.85))) : 300, rowH = 15, gap = 4;
-    const subs = ['vol', 'rsi', 'macd', 'disp', 'exp'].filter((k) => INDS.has(k) && (k !== 'exp' || EXP.size) && (k !== 'vol' || volInfo()));
+    const subs = ['hmm', 'vol', 'rsi', 'macd', 'disp', 'exp'].filter((k) => INDS.has(k) && (k !== 'exp' || EXP.size) && (k !== 'hmm' || REG.size) && (k !== 'vol' || volInfo()));
     const SUBH = 86, SUBGAP = 34, subTop0 = T + PH + 44;
     const nC = M.conds.length;
     const stripTop = T + PH + 44 + subs.length * (SUBH + SUBGAP);
@@ -801,6 +802,40 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     const subInfos = [];
     subs.forEach((indKey, si) => {
       const top = subTop0 + si * (SUBH + SUBGAP);
+      if (indKey === 'hmm') {
+        // HMM 국면 확률(%)을 아래부터 저변동·중간·고변동 순으로 쌓아 칠한다
+        const R = M.dates.map((d) => REG.get(fmtD(d)) || null);
+        const ys = (v) => top + (1 - v / 100) * SUBH;
+        const half = cnt > 1 ? PW / (cnt - 1) / 2 : 0;
+        const toks = ['--st-check', '--st-bounce', '--st-fall'];
+        for (let k = 0; k < 3; k++) {
+          let d = '', i = s;
+          while (i < e) {
+            if (!R[i]) { i++; continue; }
+            let j = i; while (j + 1 < e && R[j + 1]) j++;
+            const lo = (t) => R[t].slice(0, k).reduce((a, b) => a + b, 0), up = (t) => lo(t) + R[t][k];
+            const xa = Math.max(L, x(i) - half), xb = Math.min(W - R0, x(j) + half);
+            let pts = `M${xa.toFixed(1)},${ys(up(i)).toFixed(1)}`;
+            for (let t = i; t <= j; t++) pts += `L${x(t).toFixed(1)},${ys(up(t)).toFixed(1)}`;
+            pts += `L${xb.toFixed(1)},${ys(up(j)).toFixed(1)}L${xb.toFixed(1)},${ys(lo(j)).toFixed(1)}`;
+            for (let t = j; t >= i; t--) pts += `L${x(t).toFixed(1)},${ys(lo(t)).toFixed(1)}`;
+            d += pts + `L${xa.toFixed(1)},${ys(lo(i)).toFixed(1)}Z`;
+            i = j + 1;
+          }
+          if (d) parts.push(`<path d="${d}" fill="${css(toks[k])}" fill-opacity=".55" stroke="none"/>`);
+        }
+        parts.push(`<rect x="${L}" y="${top}" width="${PW}" height="${SUBH}" fill="none" stroke="${css('--line')}"/>`);
+        [0, 50, 100].forEach((r) => {
+          if (r === 50) parts.push(`<line x1="${L}" x2="${W - R0}" y1="${ys(r).toFixed(1)}" y2="${ys(r).toFixed(1)}" stroke="${css('--muted')}" stroke-opacity=".5" stroke-dasharray="3 3"/>`);
+          parts.push(`<text x="${L - 6}" y="${(ys(r) + 4).toFixed(1)}" text-anchor="end">${r}</text>`);
+        });
+        const title = 'HMM 국면 확률(%) · 금리: ' + (REG_META && REG_META.rate ? REG_META.rate.replace(/\(.*\)/, '').trim() : '–');
+        parts.push(`<text class="cname" x="${L}" y="${top - 6}">${esc(title)}</text>`);
+        const pHigh = R.map((r) => (r ? r[2] : null));
+        subInfos.push({ title: '고변동(위기) 확률', series: [[pHigh, '--st-fall']], hist: null,
+          note: (i) => (R[i] ? `저변동 ${R[i][0].toFixed(0)}% · 중간 ${R[i][1].toFixed(0)}% · 고변동 ${R[i][2].toFixed(0)}%` : '자료 없음') });
+        return;
+      }
       let series = [], ylo, yhi, refs, title, hist = null, note = null;
       if (indKey === 'rsi') { series = [[ind('rsi'), '--accent']]; ylo = 0; yhi = 100; refs = [30, 70]; title = 'RSI 14'; }
       else if (indKey === 'disp') { series = [[ind('disp'), '--accent']]; refs = [100]; title = '이격도 20'; }
@@ -892,6 +927,8 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
         add(css('--muted'), `${LVt.from} ~ ${LVt.to} ${M.weekly ? '주봉' : '일봉'} 기준, ${TOOL_NAME[TOOL]}` + (LVdoc.provisional ? ` · 장중 잠정 ${LVdoc.time_kst.slice(11)}` : ''), 0, true);
       }
     }
+    if (subs.includes('hmm')) { add(css('--st-check'), 'HMM 저변동', .7); add(css('--st-bounce'), 'HMM 중간', .7); add(css('--st-fall'), 'HMM 고변동(위기)', .7);
+      if (REG_META) add(css('--muted'), `HMM ${REG_META.from} ~ ${REG_META.to}, 계수는 전체 기간 학습 · 확률은 그날까지 자료만 사용`, 0, true); }
     if (subs.includes('macd')) { add(css('--accent'), 'MACD', 1, true); add(css('--ma1'), '시그널', 1, true); }
     if (ov) add(css('--accent'), ov.name + ' (오른쪽 축)', .9, true);
   }
@@ -1042,6 +1079,17 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     for (const line of rows) {
       const c = line.split(','), avg = parseFloat(c[ia]), yoy = iy >= 0 && c[iy] !== '' ? parseFloat(c[iy]) : null;
       if (/^\d{4}-\d{2}$/.test(c[im]) && isFinite(avg)) EXP.set(c[im], { avg, yoy: isFinite(yoy) ? yoy : null });
+    }
+  }
+  // ---------- HMM 국면 (regime.csv: date,p_low,p_mid,p_high / regime_meta.json) ----------
+  const REG = new Map(); let REG_META = null;
+  function setRegime(text) {
+    const rows = text.trim().split(/\r?\n/); const hd = rows.shift().split(',');
+    const ci = (n) => hd.indexOf(n), id = ci('date'), a = ci('p_low'), b = ci('p_mid'), c3 = ci('p_high');
+    if (id < 0 || a < 0 || b < 0 || c3 < 0) return;
+    for (const line of rows) {
+      const c = line.split(','), v = [+c[a], +c[b], +c[c3]];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(c[id]) && v.every(isFinite)) REG.set(c[id], v);
     }
   }
   // ---------- PBR (pbr_history.csv: date,pbr,coverage,n_stocks,time_kst,intraday) ----------
@@ -1266,6 +1314,8 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
       loadLevels();
       try { const r2 = await fetch('report.md?t=' + Date.now(), { cache: 'no-store' }); if (r2.ok) { const m = await r2.text(); if (!/<html/i.test(m.slice(0, 200))) reportMd = m; } } catch (_) {}
       try { const r4 = await fetch('exports_monthly.csv?t=' + Date.now(), { cache: 'no-store' }); if (r4.ok) { const t4 = await r4.text(); if (!/<html/i.test(t4.slice(0, 200))) setExports(t4); } } catch (_) {}
+      try { const r5 = await fetch('regime.csv?t=' + Date.now(), { cache: 'no-store' }); if (r5.ok) { const t5 = await r5.text(); if (!/<html/i.test(t5.slice(0, 200))) setRegime(t5); } } catch (_) {}
+      try { const r6 = await fetch('regime_meta.json?t=' + Date.now(), { cache: 'no-store' }); if (r6.ok) REG_META = await r6.json(); } catch (_) {}
       try { const r3 = await fetch('pbr_history.csv?t=' + Date.now(), { cache: 'no-store' }); if (r3.ok) { const p = await r3.text(); if (!/<html/i.test(p.slice(0, 200))) setPbr(p); } } catch (_) {}
       sourceDesc = '종가 데이터 · ' + `${M.n.toLocaleString('ko-KR')}거래일 · ${fmtD(M.dates[0])} ~ ${fmtD(M.dates[M.n - 1])}`;
       renderAll();

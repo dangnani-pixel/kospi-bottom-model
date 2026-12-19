@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 수동 실행
   push:
     branches: [main]
-    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
+    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "regime.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
 
 permissions:
   contents: write
@@ -52,6 +52,15 @@ jobs:
           # 선택: FRED 공식 API 키. 그래프 CSV가 막힐 때 대신 씀 (없으면 저장본 fred_cache/로 대체)
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python kospi_bottom_model.py
+
+      # signals_daily.csv로 HMM 3국면 확률 계산 (사이트 전용, 커밋하지 않음)
+      # 모델이 실패해도 저장소에 있는 signals_daily.csv로 계산한다
+      - name: HMM market regime (site only)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          pip install "hmmlearn==0.3.3" scipy
+          python regime.py
 
       - name: KOSDAQ index
         continue-on-error: true
@@ -101,6 +110,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html signals_daily.csv report.md pbr_history.csv _site/
+          [ -f regime.csv ] && cp regime.csv regime_meta.json _site/ || true
           cp kosdaq.html _site/; [ -f kosdaq_daily.csv ] && cp kosdaq_daily.csv _site/ || true
           cp kospi_ohlc.csv kosdaq_ohlc.csv _site/ 2>/dev/null || true
           [ -f exports_monthly.csv ] && cp exports_monthly.csv _site/ || true
