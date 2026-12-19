@@ -285,6 +285,16 @@ def load() -> tuple[pd.DataFrame, dict]:
         notes["fx"] = "원/달러 환율(FRED DEXKOUS, Yahoo 접속 실패로 대체. 며칠 늦게 갱신됨)"
     print("미국 2년물 금리 (FRED DGS2)")
     dgs2 = fred("DGS2")
+    # 연준 실효 기준금리: 판정(6개 항목)에는 쓰지 않고 signals_daily.csv에 기록만 한다(국면 분석용).
+    # 받지 못해도 모델은 그대로 돈다.
+    print("연준 실효 기준금리 (FRED DFF)")
+    try:
+        dff = fred("DFF")
+        notes["fed"] = "연준 실효 기준금리(FRED DFF, 일별). 판정에는 쓰지 않고 기록만 함"
+    except Exception as e:  # noqa: BLE001
+        print("  실패:", e)
+        dff = pd.Series(dtype="float64")
+        notes["fed"] = "연준 실효 기준금리(FRED DFF): 이번 실행에서 받지 못해 비어 있음"
     print("미국 하이일드 스프레드 (FRED BAMLH0A0HYM2)")
     try:
         hy = fred("BAMLH0A0HYM2")
@@ -307,6 +317,8 @@ def load() -> tuple[pd.DataFrame, dict]:
     fx_lag = AVAIL_LAG["fx_yahoo"] if "Yahoo" in notes["fx"] else AVAIL_LAG["fx_fred"]
     for name, s, lag in [("usdkrw", krw, fx_lag), ("ust2y", dgs2, AVAIL_LAG["fred"]), ("credit_spread", credit, AVAIL_LAG["fred"])]:
         df[name] = align_available(s, df.index, lag)
+    # DFF: D일 값은 미국 D+1일 아침 공개 → 다른 FRED 일별 지표와 같이 D+2일부터 사용
+    df["fed_funds"] = align_available(dff, df.index, AVAIL_LAG["fred"]) if len(dff) else np.nan
     return df, notes
 
 
@@ -514,6 +526,7 @@ def write_report(df: pd.DataFrame, eps: list[dict], notes: dict, pbr: pd.DataFra
           f"- 신용: {notes['credit']}",
           f"- 외환: {notes['fx']}. 자료가 없는 초기 기간은 외환 항목을 빼고 계산",
           "- 긴축: 미국 2년물 국채금리(FRED DGS2)",
+          f"- 연준 금리: {notes.get('fed', '-')}",
           "- 변동성: VKOSPI 대신 코스피 20일 실현변동성(연율화)",
           *([f"- 이번 실행에서 FRED 접속이 막혀 저장본(fred_cache/)을 쓴 시리즈: {', '.join(FRED_STALE)}. 접속이 돌아오면 다음 실행에서 새 값으로 바뀜"] if FRED_STALE else []),
           "- 각 지표는 한국 장 마감(15:30) 시점에 실제로 공개돼 있던 값만 사용: FRED 일별 지표는 관측일 2일 뒤, Yahoo 환율은 1일 뒤(FRED 환율로 대체 시 7일 뒤)부터. 마지막 관측이 10일보다 오래되면 해당 항목은 '자료 없음'",
@@ -539,7 +552,7 @@ def main() -> int:
     df = build(df, pbr_s)
     eps = episodes(df)
     cols = ["kospi", "state", "conditions_met", *COND_COLS,
-            "drawdown_pct", "credit_spread", "usdkrw", "ust2y", "realized_vol", "ma6m", "pbr", "pbr_cut"]
+            "drawdown_pct", "credit_spread", "usdkrw", "ust2y", "realized_vol", "ma6m", "pbr", "pbr_cut", "fed_funds"]  # 새 열은 맨 끝에 붙인다(사이트는 머리글 이름으로 읽음)
     out = df[cols].copy()
     out = out[out["state"] != ""]
     out.index.name = "date"

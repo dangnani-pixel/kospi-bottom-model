@@ -36,6 +36,7 @@ python kospi_bottom_model.py   # KRX 공식 PBR까지 받으려면 KRX_ID, KRX_P
 - FRED 자료(신용·긴축, 환율 대체)는 그래프 CSV → 브라우저 머리글로 재요청 → 공식 API(저장소 Secrets에 `FRED_API_KEY`를 등록한 경우, 무료 발급: https://fredaccount.stlouisfed.org/apikeys) 순서로 받습니다. 모두 막히면 마지막으로 받아 둔 `fred_cache/`를 쓰고, 마지막 관측이 10일보다 오래되면 해당 항목은 '자료 없음'이 됩니다.
 - 외환: Yahoo Finance KRW=X (2003-12부터). 접속이 안 되면 FRED DEXKOUS로 대체
 - 긴축: FRED DGS2 (미국 2년물)
+- 연준 금리: FRED DFF (연준 실효 기준금리, 일별). 6개 판정 항목에는 쓰지 않고 `signals_daily.csv`의 `fed_funds` 열에 기록만 합니다(시장 국면 분석용). 받지 못한 날은 비어 있고 모델은 그대로 돕니다.
 - 변동성: 코스피 20일 실현변동성 (VKOSPI 대체)
 - PBR(판정 항목 "PBR 저평가": 최근 약 5년 하위 20% 이하): KRX 정보데이터시스템 공식 코스피 PBR(2000년부터 일별). 로그인이 필요해서 저장소 **Settings → Secrets and variables → Actions**에 `KRX_ID`, `KRX_PW`를 등록해야 받습니다. 그날 공식 값이 아직 없으면 네이버 증권 종목별 시가총액·PBR로 계산한 추정치를 쓰고, 다음 실행 때 공식 값으로 바뀝니다. 기록은 `pbr_history.csv`(source 열: KRX / naver_est)
 
