@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -41,16 +42,16 @@ DD_EPISODE = -0.20   # 252일 고점 대비 이 이상 하락하면 하락 구�
 EPISODE_FROM = "2002-01-01"
 
 
-def http_get(url: str, tries: int = 3) -> bytes:
+def http_get(url: str, tries: int = 3, headers: dict | None = None, wait: float = 3) -> bytes:
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers or UA), timeout=60) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001
             if k == tries - 1:
                 raise
             print(f"  재시도 {k + 1}: {e}")
-            time.sleep(3)
+            time.sleep(wait * (k + 1))
     raise RuntimeError("unreachable")
 
 
@@ -101,13 +102,56 @@ def kospi_series() -> tuple[pd.Series, str]:
     return s, src
 
 
-def fred(series_id: str) -> pd.Series:
-    raw = http_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={START}")
+FRED_CACHE = OUT / "fred_cache"  # 마지막으로 받은 FRED 시계열(저장소에 커밋). FRED 접속이 막힌 날 대신 씀
+FRED_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                         "Chrome/131.0.0.0 Safari/537.36", "Accept": "text/csv,text/plain,*/*"}
+FRED_STALE: list[str] = []  # 이번 실행에서 저장본으로 대신한 시리즈
+
+
+def _fred_csv(series_id: str, headers: dict) -> pd.Series:
+    raw = http_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={START}", tries=2, headers=headers, wait=5)
     df = pd.read_csv(io.BytesIO(raw))
     df.columns = ["date", "v"]
     df["date"] = pd.to_datetime(df["date"])
     df["v"] = pd.to_numeric(df["v"], errors="coerce")
     return df.dropna().set_index("date")["v"]
+
+
+def _fred_api(series_id: str, key: str) -> pd.Series:
+    """FRED 공식 API (무료 키: https://fredaccount.stlouisfed.org/apikeys)."""
+    url = (f"https://api.stlouisfed.org/fred/series/observations?series_id={series_id}&api_key={key}"
+           f"&file_type=json&observation_start={START}")
+    obs = json.loads(http_get(url, tries=2, wait=5))["observations"]
+    s = pd.Series({pd.Timestamp(o["date"]): pd.to_numeric(o["value"], errors="coerce") for o in obs}, dtype="float64")
+    return s.dropna().sort_index()
+
+
+def fred(series_id: str) -> pd.Series:
+    """FRED 시계열. 그래프 CSV(기본 → 브라우저 머리글) → 공식 API(FRED_API_KEY가 있을 때) → 저장본 순서로 시도한다."""
+    tries = [("CSV", lambda: _fred_csv(series_id, UA)), ("CSV(브라우저)", lambda: _fred_csv(series_id, FRED_UA))]
+    key = os.environ.get("FRED_API_KEY", "").strip()
+    if key:
+        tries.append(("API", lambda: _fred_api(series_id, key)))
+    cache = FRED_CACHE / f"{series_id}.csv"
+    for name, f in tries:
+        try:
+            s = f()
+            if len(s) < 10:
+                raise ValueError(f"자료 {len(s)}개뿐")
+            FRED_CACHE.mkdir(exist_ok=True)
+            s.rename("v").to_csv(cache, index_label="date")
+            if name != "CSV":
+                print(f"  FRED {series_id}: {name}로 받음")
+            return s
+        except Exception as e:  # noqa: BLE001
+            print(f"  FRED {series_id} {name} 실패: {e}")
+    if cache.exists():
+        s = pd.read_csv(cache, index_col=0, parse_dates=True)["v"].astype(float)
+        FRED_STALE.append(series_id)
+        print(f"::warning::FRED {series_id} 접속 실패 → 저장본 사용 (마지막 관측 {s.index[-1].date()}). "
+              f"오래되면(10일 넘게) 해당 항목은 '자료 없음'으로 처리됨")
+        return s
+    raise RuntimeError(f"FRED {series_id}: 접속 실패, 저장본도 없음")
 
 
 PBR_FILE = OUT / "pbr_history.csv"
@@ -471,6 +515,7 @@ def write_report(df: pd.DataFrame, eps: list[dict], notes: dict, pbr: pd.DataFra
           f"- 외환: {notes['fx']}. 자료가 없는 초기 기간은 외환 항목을 빼고 계산",
           "- 긴축: 미국 2년물 국채금리(FRED DGS2)",
           "- 변동성: VKOSPI 대신 코스피 20일 실현변동성(연율화)",
+          *([f"- 이번 실행에서 FRED 접속이 막혀 저장본(fred_cache/)을 쓴 시리즈: {', '.join(FRED_STALE)}. 접속이 돌아오면 다음 실행에서 새 값으로 바뀜"] if FRED_STALE else []),
           "- 각 지표는 한국 장 마감(15:30) 시점에 실제로 공개돼 있던 값만 사용: FRED 일별 지표는 관측일 2일 뒤, Yahoo 환율은 1일 뒤(FRED 환율로 대체 시 7일 뒤)부터. 마지막 관측이 10일보다 오래되면 해당 항목은 '자료 없음'",
           "- PBR: KRX 정보데이터시스템 공식 코스피 PBR(로그인 필요, KRX_ID/KRX_PW 설정 시). 그날 KRX 값이 아직 없으면 "
           "네이버 증권 종목별 시가총액·PBR로 계산한 추정치(시가총액 합 ÷ 순자산 합, 보통주만)를 쓰고, 다음 실행 때 공식 값으로 바뀜", "",

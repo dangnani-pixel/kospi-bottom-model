@@ -33,6 +33,7 @@ python kospi_bottom_model.py   # KRX 공식 PBR까지 받으려면 KRX_ID, KRX_P
 
 - 코스피: Yahoo Finance ^KS11(2014-08 이전) + 네이버 금융 KRX 종가(이후)
 - 신용: FRED BAA10Y (하이일드 스프레드는 FRED에서 최근 3년치만 제공돼 대체)
+- FRED 자료(신용·긴축, 환율 대체)는 그래프 CSV → 브라우저 머리글로 재요청 → 공식 API(저장소 Secrets에 `FRED_API_KEY`를 등록한 경우, 무료 발급: https://fredaccount.stlouisfed.org/apikeys) 순서로 받습니다. 모두 막히면 마지막으로 받아 둔 `fred_cache/`를 쓰고, 마지막 관측이 10일보다 오래되면 해당 항목은 '자료 없음'이 됩니다.
 - 외환: Yahoo Finance KRW=X (2003-12부터). 접속이 안 되면 FRED DEXKOUS로 대체
 - 긴축: FRED DGS2 (미국 2년물)
 - 변동성: 코스피 20일 실현변동성 (VKOSPI 대체)
