@@ -57,12 +57,6 @@ jobs:
         continue-on-error: true
         run: python kosdaq.py
 
-      - name: Korea exports, daily average (관세청 수출입총괄)
-        continue-on-error: true
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python exports.py
-
       - name: Daily OHLC for weekly candles
         continue-on-error: true
         run: python ohlc.py
