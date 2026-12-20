@@ -1,21 +1,17 @@
-"""코스피 추세 국면(HMM 3국면: 하락·횡보·상승) 확률 계산.
+"""코스피 추세 국면(상승·횡보·하락): HMA200 기울기 + 외국인 수급 규칙.
 
-signals_daily.csv(코스피·신용 스프레드·원/달러·미국 2년물·연준 기준금리)를 읽어
-3국면 가우시안 HMM을 학습하고, 날마다 '그날까지의 데이터만으로 본' 국면 확률(필터 확률)을 낸다.
+규칙(그날 장 마감 시점에 알 수 있던 값만 사용):
+  - HMA200 기울기 = HMA200(오늘) / HMA200(20거래일 전) − 1
+      +1% 초과: 위,  −1% 미만: 아래,  그 사이: 평평
+  - 외국인 수급 = 코스피 외국인 순매수 최근 20거래일 합계
+      0보다 크면 순매수, 작으면 순매도
+  - 상승: 기울기 위 + 외국인 순매수
+    하락: 기울기 아래 + 외국인 순매도
+    횡보: 그 밖(엇갈리거나 기울기가 평평)
+HMA(n) = WMA(2·WMA(n/2) − WMA(n), √n). 사이트 차트의 HMA와 같은 식이다.
 
-입력 변수(모두 그날 장 마감 시점에 알 수 있던 값):
-  - 코스피 20일 로그수익률(%)
-  - 코스피 60일 로그수익률(%)
-  - 신용 스프레드 20일 변화
-  - 원/달러 20일 변화(%)
-  - 금리 63일 변화: 연준 실효 기준금리(fed_funds 열)가 충분히 쌓여 있으면 그것, 없으면 미국 2년물(ust2y)
-
-국면 이름은 학습된 국면의 평균 20일 수익률 순서로 붙인다: 하락 / 횡보 / 상승.
-지난 수익률로 지금의 추세를 분류하는 것이라 전환은 늦게 잡히며, 앞으로의 방향을 예측하지 않는다.
-주의: 모델 계수(평균·공분산·전환 확률)는 전체 기간으로 학습한다. 국면 확률 자체는 그날까지의
-데이터만 쓰지만(미래 데이터 미사용), 계수에는 나중 기간의 정보가 들어 있다.
-
-결과: regime.csv (date, p_down, p_side, p_up: %), regime_meta.json (사이트 전용, 커밋하지 않음)
+입력: signals_daily.csv(코스피 종가), foreign_flow.csv(외국인 순매수, 억원)
+결과: regime.csv, regime_meta.json (사이트 전용, 커밋하지 않음)
 """
 from __future__ import annotations
 
@@ -26,61 +22,49 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from hmmlearn.hmm import GaussianHMM
-from scipy.special import logsumexp
 
 OUT = Path(__file__).resolve().parent
-N_STATES = 3
-SEEDS = 10
-START = "2004-03-01"  # 원/달러(2003-12부터) 20일 변화가 생긴 뒤
-NAMES = ["하락", "횡보", "상승"]
+HMA_N, SLOPE_D, SLOPE_BAND, FLOW_D = 200, 20, 1.0, 20
+NAMES = {"down": "하락", "side": "횡보", "up": "상승"}
 
 
-def features(s: pd.DataFrame) -> tuple[pd.DataFrame, str]:
-    df = pd.DataFrame(index=s.index)
-    lc = np.log(s["kospi"])
-    df["r20"] = lc.diff(20) * 100
-    df["r60"] = lc.diff(60) * 100
-    df["ret"] = lc.diff() * 100  # 통계 표시용(모델 입력 아님)
-    df["lvol"] = np.log(df["ret"].rolling(20).std() * np.sqrt(252))  # 통계 표시용
-    df["cs_chg"] = s["credit_spread"].ffill().diff(20)
-    df["fx_chg"] = np.log(s["usdkrw"].ffill()).diff(20) * 100
-    use_fed = "fed_funds" in s.columns and s["fed_funds"].notna().sum() > 1000
-    rate = s["fed_funds"] if use_fed else s["ust2y"]
-    df["rate_chg"] = rate.ffill().diff(63)
-    df = df.replace([np.inf, -np.inf], np.nan).dropna()
-    return df[df.index >= START], ("연준 실효 기준금리(FRED DFF)" if use_fed else "미국 2년물(FRED DGS2, 연준 금리 대용)")
+def wma(v: np.ndarray, n: int) -> np.ndarray:
+    """가중이동평균(최근 값 가중치 n). 앞쪽 n−1개는 비움."""
+    out = np.full(len(v), np.nan)
+    if len(v) >= n:
+        w = np.arange(1, n + 1, dtype=float)
+        out[n - 1:] = np.convolve(v, w[::-1], mode="valid") / w.sum()  # 창의 가장 최근 값에 가중치 n
+    return out
 
 
-def fit(Z: np.ndarray) -> GaussianHMM:
-    best = None
-    for seed in range(SEEDS):
-        m = GaussianHMM(N_STATES, covariance_type="full", n_iter=300, random_state=seed, min_covar=1e-4)
-        try:
-            m.fit(Z)
-            sc = m.score(Z)
-        except Exception:  # noqa: BLE001
-            continue
-        if np.isfinite(sc) and (best is None or sc > best[0]):
-            best = (sc, m)
-    if best is None:
-        raise RuntimeError("HMM 학습 실패")
-    return best[1]
+def hma(v: np.ndarray, n: int) -> np.ndarray:
+    d = 2 * wma(v, max(1, n // 2)) - wma(v, n)
+    out = np.full(len(v), np.nan)
+    idx = np.where(~np.isnan(d))[0]
+    if len(idx):
+        out[idx] = wma(d[idx], max(1, int(np.sqrt(n))))
+    return out
 
 
-def filtered(m: GaussianHMM, Z: np.ndarray) -> np.ndarray:
-    """전방 필터: P(국면_t | 관측_1..t). 뒷날 데이터를 쓰지 않는다."""
-    ll = m._compute_log_likelihood(Z)
-    la = np.log(m.transmat_ + 1e-300)
-    a = np.log(m.startprob_ + 1e-300) + ll[0]
-    a -= logsumexp(a)
-    out = np.empty_like(ll)
-    out[0] = a
-    for t in range(1, len(Z)):
-        a = logsumexp(a[:, None] + la, axis=0) + ll[t]
-        a -= logsumexp(a)
-        out[t] = a
-    return np.exp(out)
+def build() -> pd.DataFrame:
+    s = pd.read_csv(OUT / "signals_daily.csv", parse_dates=["date"]).set_index("date").sort_index()
+    c = s["kospi"].dropna()
+    df = pd.DataFrame({"close": c})
+    df["hma200"] = hma(c.to_numpy(dtype=float), HMA_N)
+    df["slope20_pct"] = (df["hma200"] / df["hma200"].shift(SLOPE_D) - 1) * 100
+    ff = OUT / "foreign_flow.csv"
+    if ff.exists():
+        f = pd.read_csv(ff, parse_dates=["date"]).set_index("date")["foreign_net_eok"]
+        df["foreign20_eok"] = f.reindex(df.index).rolling(FLOW_D, min_periods=FLOW_D).sum()
+    else:
+        df["foreign20_eok"] = np.nan
+    slope_dir = np.where(df["slope20_pct"] > SLOPE_BAND, 1, np.where(df["slope20_pct"] < -SLOPE_BAND, -1, 0))
+    flow_dir = np.sign(df["foreign20_eok"].fillna(0))
+    state = np.where((slope_dir == 1) & (flow_dir > 0), "up",
+                     np.where((slope_dir == -1) & (flow_dir < 0), "down", "side"))
+    valid = df["slope20_pct"].notna() & df["foreign20_eok"].notna()
+    df["state"] = np.where(valid, state, "")
+    return df
 
 
 def main() -> int:
@@ -88,50 +72,53 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:  # noqa: BLE001
         pass
-    s = pd.read_csv(OUT / "signals_daily.csv", parse_dates=["date"]).set_index("date").sort_index()
-    df, rate_name = features(s)
-    cols = ["r20", "r60", "cs_chg", "fx_chg", "rate_chg"]
-    X = df[cols].to_numpy()
-    mu, sd = X.mean(0), X.std(0)
-    Z = (X - mu) / sd
-    m = fit(Z)
-    order = np.argsort(m.means_[:, cols.index("r20")])  # 20일 수익률 낮은 순 → 하락, 횡보, 상승
-    P = filtered(m, Z)[:, order]
-    T = m.transmat_[np.ix_(order, order)]
-    st = P.argmax(1)
-
-    out = pd.DataFrame(P * 100, index=df.index, columns=["p_down", "p_side", "p_up"]).round(1)
+    df = build()
+    v = df[df["state"] != ""]
+    if v.empty:
+        print("추세 국면: 외국인 순매수 자료(foreign_flow.csv)가 없어 계산하지 못함")
+        return 1
+    out = v[["state", "hma200", "slope20_pct", "foreign20_eok"]].copy()
+    out["hma200"] = out["hma200"].round(2)
+    out["slope20_pct"] = out["slope20_pct"].round(2)
+    out["foreign20_eok"] = out["foreign20_eok"].round(0)
     out.index.name = "date"
     out.to_csv(OUT / "regime.csv", date_format="%Y-%m-%d")
 
-    states = []
-    for j in range(N_STATES):
-        sel = st == j
-        states.append({
-            "name": NAMES[j],
+    # 참고 통계(사후 기술 통계, 성과 주장 아님): 국면별 비중·지속일수·다음 20거래일 수익률
+    fwd = ((np.log(df["close"]).shift(-20) - np.log(df["close"])) * 100).reindex(v.index)
+    run_id = (v["state"] != v["state"].shift()).cumsum()
+    stats = []
+    for k in ["down", "side", "up"]:
+        sel = v["state"] == k
+        f = fwd[sel].dropna()
+        stats.append({
+            "key": k, "name": NAMES[k],
             "share_pct": round(float(sel.mean() * 100), 1),
-            "r20_pct": round(float(df["r20"].to_numpy()[sel].mean()), 2) if sel.any() else None,
-            "ret_daily_pct": round(float(df["ret"].to_numpy()[sel].mean()), 3) if sel.any() else None,
-            "vol_ann_pct": round(float(np.exp(df["lvol"].to_numpy()[sel]).mean()), 1) if sel.any() else None,
-            "avg_days": round(float(1 / max(1e-9, 1 - T[j, j])), 1),
+            "avg_run_days": round(float(run_id[sel].value_counts().mean()), 1) if sel.any() else None,
+            "fwd20_median_pct": round(float(f.median()), 2) if len(f) else None,
+            "fwd20_up_ratio": round(float((f > 0).mean()), 2) if len(f) else None,
         })
+    last = out.iloc[-1]
+    since = run_id[run_id == run_id.iloc[-1]].index[0]
     meta = {
-        "model": "3국면 가우시안 HMM(전체 공분산), 필터 확률. 국면 이름은 평균 20일 수익률 순",
-        "inputs": ["코스피 20일 수익률", "코스피 60일 수익률", "신용 스프레드 20일 변화", "원/달러 20일 변화", f"{rate_name} 63일 변화"],
-        "rate": rate_name,
-        "from": df.index[0].strftime("%Y-%m-%d"), "to": df.index[-1].strftime("%Y-%m-%d"),
-        "states": states,
-        "transmat": [[round(float(v), 4) for v in row] for row in T],
-        "latest": {"date": df.index[-1].strftime("%Y-%m-%d"), **{k: float(out.iloc[-1][k]) for k in out.columns}},
+        "rule": f"상승: HMA{HMA_N} {SLOPE_D}일 변화율 > +{SLOPE_BAND:g}% 이고 외국인 {FLOW_D}일 순매수 합 > 0 · "
+                f"하락: 변화율 < −{SLOPE_BAND:g}% 이고 순매수 합 < 0 · 횡보: 그 밖",
+        "from": v.index[0].strftime("%Y-%m-%d"), "to": v.index[-1].strftime("%Y-%m-%d"),
+        "states": stats,
+        "latest": {"date": out.index[-1].strftime("%Y-%m-%d"), "state": NAMES[last["state"]],
+                   "since": since.strftime("%Y-%m-%d"),
+                   "slope20_pct": float(last["slope20_pct"]), "foreign20_eok": float(last["foreign20_eok"])},
         "time_kst": datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
-        "note": "계수는 전체 기간으로 학습. 확률은 그날까지의 데이터만 사용. 참고용이며 투자 자문이 아님",
+        "note": "규칙 기반 분류. 지난 추세와 수급을 나타낼 뿐 앞으로의 방향을 예측하지 않음. 참고용이며 투자 자문이 아님",
     }
     (OUT / "regime_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"추세 국면: {meta['from']} ~ {meta['to']}")
+    for x in stats:
+        print(f"  {x['name']}: 비중 {x['share_pct']}%, 평균 {x['avg_run_days']}일 지속, "
+              f"다음 20일 수익률 중앙값 {x['fwd20_median_pct']}% (오른 비율 {x['fwd20_up_ratio']})")
     L = meta["latest"]
-    print(f"HMM 추세 국면: {meta['from']} ~ {meta['to']} · 금리 변수 {rate_name}")
-    for x in states:
-        print(f"  {x['name']}: 비중 {x['share_pct']}%, 20일 수익률 {x['r20_pct']}%, 연율 변동성 {x['vol_ann_pct']}%, 평균 {x['avg_days']}일")
-    print(f"  최근 {L['date']}: 하락 {L['p_down']}% · 횡보 {L['p_side']}% · 상승 {L['p_up']}%")
+    print(f"  최근 {L['date']}: {L['state']} ({L['since']}부터) · HMA200 20일 변화 {L['slope20_pct']}% · "
+          f"외국인 20일 순매수 {L['foreign20_eok']:,.0f}억원")
     return 0
 
 

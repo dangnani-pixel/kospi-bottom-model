@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 수동 실행
   push:
     branches: [main]
-    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "regime.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
+    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "regime.py", "foreign_flow.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
 
 permissions:
   contents: write
@@ -53,14 +53,20 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python kospi_bottom_model.py
 
-      # signals_daily.csv로 HMM 3국면 확률 계산 (사이트 전용, 커밋하지 않음)
-      # 모델이 실패해도 저장소에 있는 signals_daily.csv로 계산한다
-      - name: HMM market regime (site only)
+      # 코스피 외국인 순매수(KRX, 로그인 필요). 실패해도 나머지는 진행
+      - name: Foreign investor net buying (KRX)
         continue-on-error: true
-        timeout-minutes: 15
-        run: |
-          pip install "hmmlearn==0.3.3" scipy
-          python regime.py
+        timeout-minutes: 10
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: python foreign_flow.py
+
+      # HMA200 기울기 + 외국인 20일 순매수로 상승·횡보·하락 (사이트 전용, 커밋하지 않음)
+      # 모델이 실패해도 저장소에 있는 signals_daily.csv로 계산한다
+      - name: Trend regime (site only)
+        continue-on-error: true
+        run: python regime.py
 
       - name: KOSDAQ index
         continue-on-error: true
@@ -94,13 +100,14 @@ jobs:
       - name: Commit new data
         if: steps.model.outcome == 'success'
         run: |
-          if git diff --quiet -- signals_daily.csv pbr_history.csv kosdaq_daily.csv kospi_ohlc.csv kosdaq_ohlc.csv exports_monthly.csv && [ -z "$(git ls-files --others --exclude-standard kosdaq_daily.csv kospi_ohlc.csv kosdaq_ohlc.csv exports_monthly.csv fred_cache)" ]; then
+          if git diff --quiet -- signals_daily.csv pbr_history.csv kosdaq_daily.csv kospi_ohlc.csv kosdaq_ohlc.csv exports_monthly.csv foreign_flow.csv && [ -z "$(git ls-files --others --exclude-standard kosdaq_daily.csv kospi_ohlc.csv kosdaq_ohlc.csv exports_monthly.csv foreign_flow.csv fred_cache)" ]; then
             echo "No new trading day; nothing to commit."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add signals_daily.csv report.md kospi_history.csv pbr_history.csv kosdaq_daily.csv kospi_ohlc.csv kosdaq_ohlc.csv
             [ -f exports_monthly.csv ] && git add exports_monthly.csv
+            [ -f foreign_flow.csv ] && git add foreign_flow.csv
             [ -d fred_cache ] && git add fred_cache
             git commit -m "Update signals $(date -u +%Y-%m-%d)"
             git push

@@ -241,7 +241,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
           <button type="button" data-ind="macd" aria-pressed="false">MACD</button>
           <button type="button" data-ind="disp" aria-pressed="false">이격도</button>
           <button type="button" data-ind="vol" aria-pressed="false" title="20일 실현변동성과 진정 기준선(최근 60거래일 고점 × 0.7)">변동성</button>
-          <button type="button" data-ind="hmm" aria-pressed="false" title="3국면 HMM(20·60일 수익률·신용·환율·금리)으로 본 하락·횡보·상승 국면 확률. 그날까지의 데이터만 사용. 지난 추세를 분류할 뿐 앞으로의 방향을 예측하지 않음">HMM 국면</button>
+          <button type="button" data-ind="hmm" aria-pressed="false" title="HMA200 20일 변화율(±1%)과 외국인 20거래일 순매수 합이 같은 방향이면 상승·하락, 엇갈리거나 평평하면 횡보. 지난 추세·수급을 분류할 뿐 예측이 아님">추세 국면</button>
           <button type="button" data-ind="exp" aria-pressed="false" title="관세청 월별 수출액 ÷ 조업일수(평일 1, 토요일 0.5, 일요일·공휴일 0)">일평균 수출</button>
         </span></span>
       <span class="ctl"><input id="allStates" type="checkbox"><label for="allStates" class="soft">다른 판정 구간도 표시</label></span>
@@ -803,7 +803,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     subs.forEach((indKey, si) => {
       const top = subTop0 + si * (SUBH + SUBGAP);
       if (indKey === 'hmm') {
-        // HMM 추세 국면 확률(%)을 아래부터 하락·횡보·상승 순으로 쌓아 칠한다
+        // 추세 국면(하락·횡보·상승)을 날마다 색 띠로 칠한다(regime.csv의 state)
         const R = M.dates.map((d) => REG.get(fmtD(d)) || null);
         const ys = (v) => top + (1 - v / 100) * SUBH;
         const half = cnt > 1 ? PW / (cnt - 1) / 2 : 0;
@@ -825,15 +825,12 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
           if (d) parts.push(`<path d="${d}" fill="${css(toks[k])}" fill-opacity=".55" stroke="none"/>`);
         }
         parts.push(`<rect x="${L}" y="${top}" width="${PW}" height="${SUBH}" fill="none" stroke="${css('--line')}"/>`);
-        [0, 50, 100].forEach((r) => {
-          if (r === 50) parts.push(`<line x1="${L}" x2="${W - R0}" y1="${ys(r).toFixed(1)}" y2="${ys(r).toFixed(1)}" stroke="${css('--muted')}" stroke-opacity=".5" stroke-dasharray="3 3"/>`);
-          parts.push(`<text x="${L - 6}" y="${(ys(r) + 4).toFixed(1)}" text-anchor="end">${r}</text>`);
-        });
-        const title = 'HMM 추세 국면 확률(%) · 금리: ' + (REG_META && REG_META.rate ? REG_META.rate.replace(/\(.*\)/, '').trim() : '–');
+
+        const title = narrow ? '추세 국면 (HMA200·외국인)' : '추세 국면 · HMA200 20일 기울기(±1%) + 외국인 20일 순매수';
         parts.push(`<text class="cname" x="${L}" y="${top - 6}">${esc(title)}</text>`);
-        const top3 = R.map((r) => (r ? Math.max(...r) : null));
-        subInfos.push({ title: 'HMM 최대 확률(%)', series: [[top3, '--accent']], hist: null,
-          note: (i) => (R[i] ? `${['하락', '횡보', '상승'][R[i].indexOf(Math.max(...R[i]))]} (하락 ${R[i][0].toFixed(0)}% · 횡보 ${R[i][1].toFixed(0)}% · 상승 ${R[i][2].toFixed(0)}%)` : '자료 없음') });
+        const X = M.dates.map((d) => REGX.get(fmtD(d)) || null);
+        subInfos.push({ title: 'HMA200 20일 변화(%)', series: [[X.map((x) => (x ? x[0] : null)), '--accent']], hist: null,
+          note: (i) => (R[i] && X[i] ? `${['하락', '횡보', '상승'][R[i].indexOf(100)]} · 외국인 20일 순매수 ${Math.round(X[i][1]).toLocaleString('ko-KR')}억원` : '자료 없음') });
         return;
       }
       let series = [], ylo, yhi, refs, title, hist = null, note = null;
@@ -927,8 +924,8 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
         add(css('--muted'), `${LVt.from} ~ ${LVt.to} ${M.weekly ? '주봉' : '일봉'} 기준, ${TOOL_NAME[TOOL]}` + (LVdoc.provisional ? ` · 장중 잠정 ${LVdoc.time_kst.slice(11)}` : ''), 0, true);
       }
     }
-    if (subs.includes('hmm')) { add(css('--st-fall'), 'HMM 하락', .7); add(css('--st-bounce'), 'HMM 횡보', .7); add(css('--st-check'), 'HMM 상승', .7);
-      if (REG_META) add(css('--muted'), `HMM ${REG_META.from} ~ ${REG_META.to}, 계수는 전체 기간 학습 · 확률은 그날까지 자료만 사용 · 지난 추세 분류(예측 아님)`, 0, true); }
+    if (subs.includes('hmm')) { add(css('--st-fall'), '추세 하락', .7); add(css('--st-bounce'), '추세 횡보', .7); add(css('--st-check'), '추세 상승', .7);
+      if (REG_META) add(css('--muted'), `추세 국면 ${REG_META.from} ~ ${REG_META.to} · 상승: HMA200 20일 +1% 초과 & 외국인 순매수 / 하락: −1% 미만 & 순매도 / 그 밖 횡보 · 지난 추세 분류(예측 아님)`, 0, true); }
     if (subs.includes('macd')) { add(css('--accent'), 'MACD', 1, true); add(css('--ma1'), '시그널', 1, true); }
     if (ov) add(css('--accent'), ov.name + ' (오른쪽 축)', .9, true);
   }
@@ -1081,15 +1078,18 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
       if (/^\d{4}-\d{2}$/.test(c[im]) && isFinite(avg)) EXP.set(c[im], { avg, yoy: isFinite(yoy) ? yoy : null });
     }
   }
-  // ---------- HMM 추세 국면 (regime.csv: date,p_down,p_side,p_up / regime_meta.json) ----------
-  const REG = new Map(); let REG_META = null;
+  // ---------- 추세 국면 (regime.csv: date,state,hma200,slope20_pct,foreign20_eok / regime_meta.json) ----------
+  const REG = new Map(), REGX = new Map(); let REG_META = null;
   function setRegime(text) {
     const rows = text.trim().split(/\r?\n/); const hd = rows.shift().split(',');
-    const ci = (n) => hd.indexOf(n), id = ci('date'), a = ci('p_down'), b = ci('p_side'), c3 = ci('p_up');
-    if (id < 0 || a < 0 || b < 0 || c3 < 0) return;
+    const ci = (n) => hd.indexOf(n), id = ci('date'), st = ci('state'), sl = ci('slope20_pct'), fl = ci('foreign20_eok');
+    if (id < 0 || st < 0) return;
+    const ONE = { down: [100, 0, 0], side: [0, 100, 0], up: [0, 0, 100] };
     for (const line of rows) {
-      const c = line.split(','), v = [+c[a], +c[b], +c[c3]];
-      if (/^\d{4}-\d{2}-\d{2}$/.test(c[id]) && v.every(isFinite)) REG.set(c[id], v);
+      const c = line.split(',');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c[id]) || !ONE[c[st]]) continue;
+      REG.set(c[id], ONE[c[st]]);
+      if (sl >= 0 && fl >= 0) REGX.set(c[id], [+c[sl], +c[fl]]);
     }
   }
   // ---------- PBR (pbr_history.csv: date,pbr,coverage,n_stocks,time_kst,intraday) ----------
