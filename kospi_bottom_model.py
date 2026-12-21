@@ -106,6 +106,19 @@ FRED_CACHE = OUT / "fred_cache"  # 마지막으로 받은 FRED 시계열(저장�
 FRED_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                          "Chrome/131.0.0.0 Safari/537.36", "Accept": "text/csv,text/plain,*/*"}
 FRED_STALE: list[str] = []  # 이번 실행에서 저장본으로 대신한 시리즈
+FRED_MISSING: list[str] = []  # 이번 실행에서 아예 받지 못해, 지난 signals_daily.csv 기록만 쓴 시리즈(새 날짜는 '자료 없음')
+
+
+def saved_column(col: str, idx: pd.DatetimeIndex) -> pd.Series:
+    """FRED를 받지 못한 날, 지난 실행이 signals_daily.csv에 남긴 값(이미 공개일 기준으로 맞춘 값)을 그대로 쓴다.
+    지난 기록에 없는 새 날짜는 비워 둔다 → 그 항목만 '자료 없음'이 되고 나머지 항목으로 판정을 계속한다."""
+    f = OUT / "signals_daily.csv"
+    try:
+        prev = pd.read_csv(f, index_col="date", parse_dates=True)[col].astype(float)
+    except Exception as e:  # noqa: BLE001
+        print(f"  지난 기록({f.name})의 {col} 열을 읽지 못함: {e}")
+        return pd.Series(np.nan, index=idx)
+    return prev[~prev.index.duplicated(keep="last")].reindex(idx)
 
 
 def _fred_csv(series_id: str, headers: dict) -> pd.Series:
@@ -284,7 +297,12 @@ def load() -> tuple[pd.DataFrame, dict]:
         krw = fred("DEXKOUS")
         notes["fx"] = "원/달러 환율(FRED DEXKOUS, Yahoo 접속 실패로 대체. 며칠 늦게 갱신됨)"
     print("미국 2년물 금리 (FRED DGS2)")
-    dgs2 = fred("DGS2")
+    try:
+        dgs2 = fred("DGS2")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::{e} → 지난 기록만 사용, 새 날짜의 긴축 항목은 '자료 없음'")
+        dgs2 = None
+        FRED_MISSING.append("DGS2")
     # 연준 실효 기준금리: 판정(6개 항목)에는 쓰지 않고 signals_daily.csv에 기록만 한다(국면 분석용).
     # 받지 못해도 모델은 그대로 돈다.
     print("연준 실효 기준금리 (FRED DFF)")
@@ -305,8 +323,13 @@ def load() -> tuple[pd.DataFrame, dict]:
         credit, notes["credit"] = hy, "미국 하이일드 스프레드(ICE BofA, FRED BAMLH0A0HYM2)"
     else:
         print(f"  하이일드 이력이 {hy.index[0].date() if len(hy) else '없음'}부터라 짧음 → Baa 스프레드(FRED BAA10Y)로 대체")
-        credit = fred("BAA10Y")
         notes["credit"] = "미국 Baa 회사채 − 10년물 스프레드(FRED BAA10Y). 하이일드 스프레드는 FRED에서 최근 3년치만 제공돼 대체함"
+        try:
+            credit = fred("BAA10Y")
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::{e} → 지난 기록만 사용, 새 날짜의 신용 항목은 '자료 없음'")
+            credit = None
+            FRED_MISSING.append("BAA10Y")
 
     df = pd.DataFrame({"kospi": kospi})
     df = df[df.index >= START]
@@ -316,7 +339,7 @@ def load() -> tuple[pd.DataFrame, dict]:
     # - FRED 환율(DEXKOUS): 주 1회 공개 → 7일 뒤부터
     fx_lag = AVAIL_LAG["fx_yahoo"] if "Yahoo" in notes["fx"] else AVAIL_LAG["fx_fred"]
     for name, s, lag in [("usdkrw", krw, fx_lag), ("ust2y", dgs2, AVAIL_LAG["fred"]), ("credit_spread", credit, AVAIL_LAG["fred"])]:
-        df[name] = align_available(s, df.index, lag)
+        df[name] = saved_column(name, df.index) if s is None else align_available(s, df.index, lag)
     # DFF: D일 값은 미국 D+1일 아침 공개 → 다른 FRED 일별 지표와 같이 D+2일부터 사용
     df["fed_funds"] = align_available(dff, df.index, AVAIL_LAG["fred"]) if len(dff) else np.nan
     return df, notes
@@ -529,6 +552,7 @@ def write_report(df: pd.DataFrame, eps: list[dict], notes: dict, pbr: pd.DataFra
           f"- 연준 금리: {notes.get('fed', '-')}",
           "- 변동성: VKOSPI 대신 코스피 20일 실현변동성(연율화)",
           *([f"- 이번 실행에서 FRED 접속이 막혀 저장본(fred_cache/)을 쓴 시리즈: {', '.join(FRED_STALE)}. 접속이 돌아오면 다음 실행에서 새 값으로 바뀜"] if FRED_STALE else []),
+          *([f"- 이번 실행에서 FRED를 받지 못하고 저장본도 없어, 지난 기록만 쓴 시리즈: {', '.join(FRED_MISSING)}. 새 날짜의 해당 항목은 '자료 없음'(미충족으로 세지 않음). 접속이 돌아오면 다음 실행에서 채워짐"] if FRED_MISSING else []),
           "- 각 지표는 한국 장 마감(15:30) 시점에 실제로 공개돼 있던 값만 사용: FRED 일별 지표는 관측일 2일 뒤, Yahoo 환율은 1일 뒤(FRED 환율로 대체 시 7일 뒤)부터. 마지막 관측이 10일보다 오래되면 해당 항목은 '자료 없음'",
           "- PBR: KRX 정보데이터시스템 공식 코스피 PBR(로그인 필요, KRX_ID/KRX_PW 설정 시). 그날 KRX 값이 아직 없으면 "
           "네이버 증권 종목별 시가총액·PBR로 계산한 추정치(시가총액 합 ÷ 순자산 합, 보통주만)를 쓰고, 다음 실행 때 공식 값으로 바뀜", "",
