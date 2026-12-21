@@ -80,7 +80,7 @@ jobs:
         continue-on-error: true
         run: python levels.py
 
-      - name: 52-week highs (site only, not committed)
+      - name: 20-day breakout + 1.5x volume (site only, not committed)
         continue-on-error: true
         run: python new_highs.py
 

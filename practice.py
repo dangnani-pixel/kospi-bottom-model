@@ -1,6 +1,6 @@
 """차트 매매 연습(practice.html)에 쓰는 종목별 일봉.
 
-기본 9종목과, new_highs.py가 만든 highs/list.json의 52주 신고가 종목(채권·머니마켓형 제외)의
+기본 9종목과, new_highs.py가 만든 highs/list.json의 20일 고점 돌파 + 거래량 1.5배 종목(채권·머니마켓형 제외)의
 네이버 금융 일봉(상장 이후 최대 6000거래일)을 받아 practice/<종목코드>.json으로 저장한다.
 practice/list.json에는 페이지의 종목 선택 목록(코드, 이름, 묶음, 매도세 %, 봉 단위)을 쓴다.
 
@@ -89,9 +89,9 @@ def targets() -> list[dict]:
         try:
             hl = json.loads(path.read_text(encoding="utf-8"))
             for it in hl.get("items", []):
-                if it.get("cash_like") or it["code"] in SYMBOLS or 52 not in it.get("periods", [52]):
+                if it.get("cash_like") or it["code"] in SYMBOLS:
                     continue
-                items.append({"code": it["code"], "name": it["name"], "group": f"52주 신고가 ({hl.get('date', '')})",
+                items.append({"code": it["code"], "name": it["name"], "group": f"20일 돌파·거래량 ({hl.get('date', '')})",
                               "tax": 0.2 if it.get("type") == "주식" else 0})
         except Exception as e:  # noqa: BLE001
             print("신고가 목록을 읽지 못함:", e)

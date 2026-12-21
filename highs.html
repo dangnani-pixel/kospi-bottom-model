@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>신고가 종목 (52주·26주·13주)</title>
+<title>20일 고점 돌파·거래량 증가 종목</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,8 +168,8 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
 <div class="wrap">
   <header>
     <div>
-      <h1 id="pageTitle">52주 신고가 종목</h1>
-      <p class="sub">코스피·코스닥에서 종가가 직전 52주(250거래일)·26주(125거래일)·13주(62거래일) 최고 종가 이상인 종목입니다. 기간은 목록 위 콤보 박스로 고릅니다. ETF·ETN·우선주 포함, 기간보다 상장일이 짧은 종목·거래정지·관리종목은 제외. 평일 장 마감 뒤 갱신됩니다.</p>
+      <h1 id="pageTitle">20일 고점 돌파 + 거래량 1.5배</h1>
+      <p class="sub">코스피·코스닥에서 그날 종가가 직전 20거래일 최고 종가보다 높고, 거래량이 직전 20거래일 평균의 1.5배 이상인 종목입니다(두 조건 모두 충족). ETF·ETN·우선주 포함, 상장 21거래일 미만·거래정지·관리종목은 제외. 평일 장 마감 뒤 갱신됩니다.</p>
     </div>
     <div class="loader">
       <a class="btn" href="index.html">← 코스피 바닥 신호판</a>
@@ -182,8 +182,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
 
   <section class="panel">
     <div class="chart-head">
-      <p class="label" style="margin:0" id="listTitle">신고가 종목</p>
-      <label style="display:flex;gap:6px;align-items:center">기간 <select id="perSel" aria-label="신고가 기간"><option value="52">52주 신고가</option><option value="26">26주 신고가</option><option value="13">13주 신고가</option></select></label>
+      <p class="label" style="margin:0" id="listTitle">돌파 종목</p>
       <div class="seg" id="mkSeg" role="group" aria-label="시장">
         <button type="button" data-mk="all" aria-pressed="true">전체</button>
         <button type="button" data-mk="KOSPI">코스피 주식</button>
@@ -253,7 +252,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     <div class="legend" id="legend"></div>
   </section>
 
-  <p class="foot">참고용 시각화입니다. 매수·매도 판단이나 투자 자문이 아니며, 시세는 네이버 금융 일봉입니다. 신고가 목록은 장 마감 뒤 하루 한 번 계산합니다.</p>
+  <p class="foot">참고용 시각화입니다. 매수·매도 판단이나 투자 자문이 아니며, 시세는 네이버 금융 일봉입니다. 돌파 종목 목록은 장 마감 뒤 하루 한 번 계산합니다.</p>
 </div>
 
 <script>
@@ -694,12 +693,12 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
         : `<circle cx="${x(li).toFixed(1)}" cy="${y(M.price.vals[li]).toFixed(1)}" r="3.5" fill="${css('--price')}"/>`);
     }
 
-    // 직전 N주 최고 종가 기준선 (고른 기간)
+    // 직전 20거래일 최고 종가 기준선
     const PHN = prevHigh(REF);
     if (REF && PHN != null && PHN >= lo && PHN <= hi) {
       const yy = y(PHN).toFixed(1);
       parts.push(`<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${css('--st-bounce')}" stroke-width="1.2" stroke-dasharray="5 4"/>`);
-      parts.push(`<text x="${L + 4}" y="${(+yy - 5).toFixed(1)}" style="fill:${css('--st-bounce')};font-family:var(--f-body)">직전 ${per}주 최고 종가 ${fmtShort(PHN)}</text>`);
+      parts.push(`<text x="${L + 4}" y="${(+yy - 5).toFixed(1)}" style="fill:${css('--st-bounce')};font-family:var(--f-body)">직전 20일 최고 종가 ${fmtShort(PHN)}</text>`);
     }
 
     // 추세·가격대 도구 (오픈소스 계산 결과)
@@ -1200,7 +1199,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
 
   renderMaRows(); renderChips();
 
-  // ---------- 신고가 목록과 종목 차트 ----------
+  // ---------- 돌파 종목 목록과 종목 차트 ----------
   let REF = null, LIST = null, mk = 'all';
   const isEtf = (it) => it.type === 'ETF' || it.type === 'ETN';
   const CASH_RX = /머니마켓|MMF|CD\d?|KOFR|SOFR|금리|채|통안|크레딧/;
@@ -1210,13 +1209,14 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     const pool = LIST.items.filter(inPer);
     const items = pool.filter((it) => mk === 'CASH' ? isCash(it) : !isCash(it) && (mk === 'all' || (mk === 'ETF' ? isEtf(it) : it.market === mk && !isEtf(it))));
     const nCash = pool.filter(isCash).length;
-    $('listTitle').textContent = `${LIST.date} 종가 기준 ${per}주 신고가 · ${items.length}종목` +
+    $('listTitle').textContent = `${LIST.date} 종가 기준 20일 고점 돌파 + 거래량 1.5배 · ${items.length}종목` +
       (mk === 'CASH' ? ' (채권형·머니마켓·금리형 ETF·ETN)' : nCash ? ` (채권·머니마켓 ${nCash}종목은 별도 탭)` : '');
     if (!items.length) { g.innerHTML = '<p class="empty">해당 종목이 없습니다.</p>'; return; }
     for (const it of items) {
       const b = document.createElement('button'); b.type = 'button';
       b.setAttribute('aria-pressed', REF && REF.code === it.code);
-      b.title = `${it.code} · ${it.market === 'KOSPI' ? '코스피' : '코스닥'} ${it.type} · 종가 ${fmtN(it.close, 0)}`;
+      b.title = `${it.code} · ${it.market === 'KOSPI' ? '코스피' : '코스닥'} ${it.type} · 종가 ${fmtN(it.close, 0)}` +
+        (it.vol_ratio != null ? ` · 거래량 20일 평균의 ${it.vol_ratio.toFixed(1)}배 · 직전 20일 고점 대비 +${(it.breakout_pct ?? 0).toFixed(2)}%` : '');
       const n = document.createElement('span'); n.textContent = it.name;
       const c = document.createElement('span'); c.className = 'c ' + (it.change_pct >= 0 ? 'up' : 'down');
       c.textContent = (it.change_pct >= 0 ? '+' : '') + it.change_pct.toFixed(2) + '%';
@@ -1225,22 +1225,9 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
       g.appendChild(b);
     }
   }
-  // 신고가 기간(52·26·13주): 예전 목록(periods 없음)은 모두 52주로 본다
-  let per = 52;
-  try { const v = +localStorage.getItem('highs-period'); if ([52, 26, 13].includes(v)) per = v; } catch (_) {}
-  const inPer = (it) => Array.isArray(it.periods) ? it.periods.includes(per) : per === 52;
-  const prevHigh = (it) => (it && it.prev_high && it.prev_high[per] != null) ? it.prev_high[per] : (per === 52 && it ? it.prev_high52 : null);
-  function applyPer() {
-    $('perSel').value = String(per);
-    $('pageTitle').textContent = `${per}주 신고가 종목`; document.title = `${per}주 신고가 종목`;
-  }
-  applyPer();
-  $('perSel').addEventListener('change', () => {
-    per = +$('perSel').value; try { localStorage.setItem('highs-period', per); } catch (_) {}
-    applyPer(); renderList();
-    if (LIST && (!REF || !inPer(REF))) { const f = LIST.items.filter(inPer).find((x) => !isCash(x)) || LIST.items.find(inPer); if (f) openStock(f); else if (M) renderAll(); }
-    else if (M) renderAll();
-  });
+  // 예전 형식 목록(periods 있는 신고가 목록)이 남아 있으면 조건에 맞는 새 목록이 아니므로 모두 보이되 기준선은 없음
+  const inPer = () => true;
+  const prevHigh = (it) => (it && it.prev_high20 != null) ? it.prev_high20 : null;
   $('mkSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     mk = b.dataset.mk;
@@ -1277,8 +1264,8 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
       const P = LIST.items.filter(inPer);
       const first = LIST.items.find((x) => x.code === want) || P.find((x) => !isCash(x)) || P[0];
       if (first) openStock(first);
-      else $('source').textContent = `${LIST.date} 기준 ${per}주 신고가 종목이 없습니다.`;
-    } catch (_) { showErr('신고가 목록을 불러오지 못했습니다. 장 마감 뒤 갱신이 한 번 돌아야 생깁니다.'); }
+      else $('source').textContent = `${LIST.date} 기준 조건에 맞는 종목이 없습니다.`;
+    } catch (_) { showErr('돌파 종목 목록을 불러오지 못했습니다. 장 마감 뒤 갱신이 한 번 돌아야 생깁니다.'); }
   })();
 })();
 </script>

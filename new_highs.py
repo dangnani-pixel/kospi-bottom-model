@@ -1,9 +1,10 @@
-"""코스피·코스닥 52주·26주·13주 신고가 종목 (종가 기준).
+"""코스피·코스닥 20일 고점 돌파 + 거래량 증가 종목 (종가 기준).
 
-그날 종가가 직전 250거래일(약 52주) / 125거래일(약 26주) / 62거래일(약 13주) 종가 중 최고 이상인 종목을 고른다.
-종목마다 해당하는 기간을 periods(예: [52, 26, 13])로 적는다. 52주 신고가면 26주·13주 신고가이기도 하다.
+두 조건을 모두 만족하는 종목을 고른다.
+  1) 그날 종가가 직전 20거래일(그날 제외) 종가 중 최고보다 높다(같으면 돌파 아님).
+  2) 그날 거래량이 직전 20거래일(그날 제외) 평균 거래량의 1.5배 이상이다. 평균이 0이면(거래 없는 종목) 뺀다.
 대상: 네이버 금융 시가총액 목록의 코스피·코스닥 전 종목(ETF·ETN·우선주·스팩 포함).
-기간별로 그 기간+1거래일이 안 된 종목은 그 기간 기록이 없어 뺀다(예: 상장 1년 미만은 52주 제외). 거래정지 종목(네이버 목록의 정지 표시)과 관리종목(KRX KIND 관리종목 목록, 이름·시장으로 대조)도 뺀다.
+상장 후 21거래일이 안 된 종목은 기록이 짧아 뺀다. 거래정지 종목(네이버 목록의 정지 표시)과 관리종목(KRX KIND 관리종목 목록, 이름·시장으로 대조)도 뺀다.
 결과: highs/list.json, highs/<종목코드>.csv(최근 약 2년 일봉 시가·고가·저가·종가). 저장소에는 커밋하지 않고 사이트에만 배포.
 """
 from __future__ import annotations
@@ -20,11 +21,11 @@ import pandas as pd
 from kospi_bottom_model import OUT, http_get
 
 DIR = OUT / "highs"
-LOOKBACK = 250
-PERIODS = {52: 250, 26: 125, 13: 62}  # 주 → 거래일
-LEVELS_BUDGET = 240  # 종목 추세선 계산에 쓰는 최대 초(52주 → 26주 → 13주 순)
+WINDOW = 20        # 직전 N거래일(그날 제외)
+VOL_MULT = 1.5     # 거래량 배수 기준
+LEVELS_BUDGET = 240  # 종목 추세선 계산에 쓰는 최대 초(거래량 배수가 큰 종목부터)
 TYPE_LABEL = {"stock": "주식", "etf": "ETF", "etn": "ETN"}
-# 채권형·머니마켓·금리형 ETF/ETN: 이자가 쌓여 거의 매일 신고가가 되므로 사이트에서 따로 보여 준다
+# 채권형·머니마켓·금리형 ETF/ETN: 이자가 쌓여 가격이 거의 매일 오르므로 사이트에서 따로 보여 준다
 CASH_LIKE = re.compile(r"머니마켓|MMF|CD\d?|KOFR|SOFR|금리|채|통안|크레딧")
 
 
@@ -110,20 +111,20 @@ def main() -> int:
         if df is None or len(df) == 0:
             continue
         df = df[df.index <= last_day]
-        if len(df) < min(PERIODS.values()) + 1 or df.index[-1] != last_day:
+        if len(df) < WINDOW + 1 or df.index[-1] != last_day:
             continue
-        c = df["close"]
-        prev = {p: float(c.iloc[-n - 1:-1].max()) for p, n in PERIODS.items() if len(df) >= n + 1}
-        per = [p for p, v in prev.items() if c.iloc[-1] >= v]
-        if per:
-            # 거래정지 종목은 뺀다(거래량이 0인 것만으로는 빼지 않음: 거래가 드문 ETN 등)
-            if u.get("stop_flag"):
-                halted.append(u["name"])
-                continue
-            if u.get("admin"):
-                admins.append(u["name"])
-                continue
-            hits.append((u, df, prev, per))
+        c, v = df["close"], df["volume"].fillna(0)
+        prev_high = float(c.iloc[-WINDOW - 1:-1].max())
+        vol_avg = float(v.iloc[-WINDOW - 1:-1].mean())
+        if not (c.iloc[-1] > prev_high and vol_avg > 0 and v.iloc[-1] >= VOL_MULT * vol_avg):
+            continue
+        if u.get("stop_flag"):
+            halted.append(u["name"])
+            continue
+        if u.get("admin"):
+            admins.append(u["name"])
+            continue
+        hits.append((u, df, prev_high, float(v.iloc[-1]), vol_avg))
     if DIR.exists():
         shutil.rmtree(DIR)
     DIR.mkdir()
@@ -133,15 +134,15 @@ def main() -> int:
         levels = None
         print("::warning::trendln을 불러오지 못해 종목 추세선은 건너뜀:", e)
     items = []
-    hits.sort(key=lambda h: -max(h[3]))  # 추세선 계산 순서: 52주 → 26주 → 13주
+    hits.sort(key=lambda h: -h[3] / h[4])  # 추세선 계산 순서: 거래량 배수가 큰 종목부터
     t_lv = time.time()
-    for u, df, prev, per in hits:
+    for u, df, prev_high, vol, vol_avg in hits:
         c = df["close"]
         items.append({"code": u["code"], "name": u["name"], "market": u["market"],
                       "type": TYPE_LABEL.get(u["type"], u["type"] or "기타"),
                       "close": round(float(c.iloc[-1]), 2), "change_pct": round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2),
-                      "prev_high52": round(prev[52], 2) if 52 in per else None,
-                      "periods": per, "prev_high": {str(p): round(v, 2) for p, v in prev.items() if p in per}, "mcap": u["mcap"],
+                      "prev_high20": round(prev_high, 2), "breakout_pct": round((c.iloc[-1] / prev_high - 1) * 100, 2),
+                      "volume": int(vol), "vol_avg20": int(round(vol_avg)), "vol_ratio": round(vol / vol_avg, 2), "mcap": u["mcap"],
                       "cash_like": u["type"] in ("etf", "etn") and bool(CASH_LIKE.search(u["name"]))})
         df[["open", "high", "low", "close"]].round(2).rename_axis("date").to_csv(DIR / f"{u['code']}.csv", date_format="%Y-%m-%d")
         if levels is not None and time.time() - t_lv < LEVELS_BUDGET:
@@ -151,12 +152,11 @@ def main() -> int:
                 print("  추세선 계산 실패", u["code"], e)
     items.sort(key=lambda r: -r["change_pct"])
     (DIR / "list.json").write_text(json.dumps({"date": f"{last_day:%Y-%m-%d}", "generated_kst": now.strftime("%Y-%m-%d %H:%M"),
-                                               "universe": len(uni), "failed": len(fails), "excluded_halted": len(halted),
+                                               "rule": {"window": WINDOW, "vol_mult": VOL_MULT}, "universe": len(uni), "failed": len(fails), "excluded_halted": len(halted),
                                                "excluded_admin": len(admins), "admin_list_ok": admin is not None,
                                                "items": items},
                                               ensure_ascii=False), encoding="utf-8")
-    cnt = {p: sum(p in it["periods"] for it in items) for p in PERIODS}
-    print(f"{last_day:%Y-%m-%d} 신고가(종가) 52주 {cnt[52]} · 26주 {cnt[26]} · 13주 {cnt[13]}종목, 추세선 {time.time() - t_lv:.0f}초, 거래정지 제외 {len(halted)} {halted[:20]}, 관리종목 제외 {len(admins)} {admins[:20]}, 실패 {len(fails)}, {time.time() - t0:.0f}초")
+    print(f"{last_day:%Y-%m-%d} 20일 고점 돌파 + 거래량 {VOL_MULT}배 {len(items)}종목, 추세선 {time.time() - t_lv:.0f}초, 거래정지 제외 {len(halted)} {halted[:20]}, 관리종목 제외 {len(admins)} {admins[:20]}, 실패 {len(fails)}, {time.time() - t0:.0f}초")
     return 0
 
 
