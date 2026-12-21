@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/runner/work/kospi-bottom-model/kospi-bottom-model/lab/v2/sectors_probe.py", line 52, in <module>
+    m = sector_map()
+        ^^^^^^^^^^^^
+  File "/home/runner/work/kospi-bottom-model/kospi-bottom-model/lab/v2/sectors_probe.py", line 34, in sector_map
+    raise RuntimeError(f"업종 목록이 {len(groups)}개뿐(응답 형식 변경 가능)")
+RuntimeError: 업종 목록이 0개뿐(응답 형식 변경 가능)
