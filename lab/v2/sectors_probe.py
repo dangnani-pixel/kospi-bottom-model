@@ -1,24 +1,25 @@
 """네이버 금융 업종 분류: {종목코드: 업종명}.
 
-업종 목록(sise_group.naver?type=upjong)에서 업종 번호를 읽고, 업종별 상세 페이지에서 소속 종목 코드를 읽는다.
+네이버 증권 모바일 API의 업종 목록(/api/stocks/industry)에서 업종 번호를 읽고,
+업종별 종목 목록(/api/stocks/industry/<번호>)을 쪽마다 읽어 종목 코드를 모은다.
 """
 from __future__ import annotations
 
 import concurrent.futures as cf
-import html
-import re
+import json
 import time
 import urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0"}
-BASE = "https://finance.naver.com/sise/"
+API = "https://m.stock.naver.com/api/stocks/industry"
+PAGE = 100
 
 
-def _get(url: str, tries: int = 3) -> str:
+def _get(url: str, tries: int = 3) -> dict:
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                return r.read().decode("euc-kr", errors="ignore")
+                return json.loads(r.read())
         except Exception:  # noqa: BLE001
             if k == tries - 1:
                 raise
@@ -27,16 +28,19 @@ def _get(url: str, tries: int = 3) -> str:
 
 
 def sector_map() -> dict[str, str]:
-    page = _get(BASE + "sise_group.naver?type=upjong")
-    groups = re.findall(r'sise_group_detail\.naver\?type=upjong&(?:amp;)?no=(\d+)"[^>]*>([^<]+)</a>', page)
-    groups = list(dict.fromkeys((no, html.unescape(name).strip()) for no, name in groups))
+    groups = _get(f"{API}?page=1&pageSize={PAGE}").get("groups") or []
     if len(groups) < 30:
         raise RuntimeError(f"업종 목록이 {len(groups)}개뿐(응답 형식 변경 가능)")
 
     def one(g):
-        no, name = g
-        detail = _get(BASE + f"sise_group_detail.naver?type=upjong&no={no}")
-        return name, set(re.findall(r'/item/main\.naver\?code=(\d{6})', detail))
+        codes, page = [], 1
+        while page <= 20:
+            rows = _get(f"{API}/{g['no']}?page={page}&pageSize={PAGE}").get("stocks") or []
+            codes += [s["itemCode"] for s in rows if s.get("itemCode")]
+            if len(rows) < PAGE:
+                break
+            page += 1
+        return g["name"], codes
 
     out: dict[str, str] = {}
     with cf.ThreadPoolExecutor(6) as ex:
@@ -49,10 +53,11 @@ def sector_map() -> dict[str, str]:
 
 
 if __name__ == "__main__":
-    m = sector_map()
     from collections import Counter
+    t = time.time()
+    m = sector_map()
     cnt = Counter(m.values())
-    print(f"업종 {len(cnt)}개, 종목 {len(m)}개")
+    print(f"업종 {len(cnt)}개, 종목 {len(m)}개, {time.time() - t:.0f}초")
     for k in ["005930", "000660", "247540", "035720", "263750"]:
         print(k, m.get(k))
     print(cnt.most_common(10))
