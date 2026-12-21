@@ -65,6 +65,11 @@ a.btn { text-decoration: none; display: inline-block; }
 .stock-grid button .c { font: .78rem var(--f-mono); }
 .stock-grid button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .stock-grid button:hover { border-color: var(--accent); }
+.stock-grid button .tg { font: 600 .7rem var(--f-body); padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; }
+.stock-grid button .tg.lead { color: var(--st-check); }
+.stock-grid button .tg.weak { color: var(--st-fall); }
+.sec-filt { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 8px 0 6px; font-size: .84rem; color: var(--muted); }
+.sec-filt label { display: inline-flex; gap: 5px; align-items: center; color: var(--ink); cursor: pointer; }
 .status.one { grid-template-columns: 1fr; }
 .status { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr); gap: 20px; }
 @media (max-width: 720px) { .status { grid-template-columns: 1fr; } }
@@ -190,6 +195,11 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
         <button type="button" data-mk="ETF">ETF·ETN</button>
         <button type="button" data-mk="CASH">채권·머니마켓</button>
       </div>
+    </div>
+    <div class="sec-filt" id="secFilt">
+      <label><input type="checkbox" id="fLead"> 주도 업종만</label>
+      <label><input type="checkbox" id="fNoWeak"> 약한 업종 제외</label>
+      <span id="secNote"></span>
     </div>
     <div class="stock-grid" id="stockGrid"><p class="empty">불러오는 중…</p></div>
   </section>
@@ -1207,20 +1217,30 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
   function renderList() {
     const g = $('stockGrid'); g.innerHTML = '';
     const pool = LIST.items.filter(inPer);
-    const items = pool.filter((it) => mk === 'CASH' ? isCash(it) : !isCash(it) && (mk === 'all' || (mk === 'ETF' ? isEtf(it) : it.market === mk && !isEtf(it))));
+    const fLead = $('fLead').checked, fNoWeak = $('fNoWeak').checked;
+    const items = pool.filter((it) => mk === 'CASH' ? isCash(it) : !isCash(it) && (mk === 'all' || (mk === 'ETF' ? isEtf(it) : it.market === mk && !isEtf(it))))
+      .filter((it) => (!fLead || it.sector_lead === true) && (!fNoWeak || it.sector_weak !== true));
     const nCash = pool.filter(isCash).length;
     $('listTitle').textContent = `${LIST.date} 종가 기준 20일 고점 돌파 + 거래량 1.5배 · ${items.length}종목` +
       (mk === 'CASH' ? ' (채권형·머니마켓·금리형 ETF·ETN)' : nCash ? ` (채권·머니마켓 ${nCash}종목은 별도 탭)` : '');
+    const sr = LIST.sector_rule;
+    $('secNote').textContent = LIST.sectors_ok === undefined ? '업종 정보가 없는 목록입니다(다음 갱신부터 표시).'
+      : !LIST.sectors_ok ? '이번 갱신에서 업종 분류를 받지 못해 주도·약한 업종 표시가 없습니다.'
+      : `주도: 최근 20거래일 같은 업종에서 같은 신호가 난 종목 ${sr.lead_min}개 이상 · 약함: 업종 평균 수익률이 60·120거래일 모두 하위 ${Math.round(sr.weak_pct * 100)}% (네이버 업종 분류, 주식만, 검증 안 된 참고 표시)`;
     if (!items.length) { g.innerHTML = '<p class="empty">해당 종목이 없습니다.</p>'; return; }
     for (const it of items) {
       const b = document.createElement('button'); b.type = 'button';
       b.setAttribute('aria-pressed', REF && REF.code === it.code);
       b.title = `${it.code} · ${it.market === 'KOSPI' ? '코스피' : '코스닥'} ${it.type} · 종가 ${fmtN(it.close, 0)}` +
-        (it.vol_ratio != null ? ` · 거래량 20일 평균의 ${it.vol_ratio.toFixed(1)}배 · 직전 20일 고점 대비 +${(it.breakout_pct ?? 0).toFixed(2)}%` : '');
+        (it.vol_ratio != null ? ` · 거래량 20일 평균의 ${it.vol_ratio.toFixed(1)}배 · 직전 20일 고점 대비 +${(it.breakout_pct ?? 0).toFixed(2)}%` : '') +
+        (it.sector ? ` · 업종 ${it.sector}` + (it.sector_lead_n != null ? ` (최근 20일 신호 ${it.sector_lead_n}종목` +
+          (it.sector_ret60 != null ? `, 60일 ${it.sector_ret60}%` : '') + (it.sector_ret120 != null ? `, 120일 ${it.sector_ret120}%` : '') + ')' : '') : '');
       const n = document.createElement('span'); n.textContent = it.name;
       const c = document.createElement('span'); c.className = 'c ' + (it.change_pct >= 0 ? 'up' : 'down');
       c.textContent = (it.change_pct >= 0 ? '+' : '') + it.change_pct.toFixed(2) + '%';
       b.append(n, c);
+      if (it.sector_lead) { const t = document.createElement('span'); t.className = 'tg lead'; t.textContent = '주도'; b.append(t); }
+      if (it.sector_weak) { const t = document.createElement('span'); t.className = 'tg weak'; t.textContent = '약세'; b.append(t); }
       b.addEventListener('click', () => openStock(it));
       g.appendChild(b);
     }
@@ -1228,6 +1248,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
   // 예전 형식 목록(periods 있는 신고가 목록)이 남아 있으면 조건에 맞는 새 목록이 아니므로 모두 보이되 기준선은 없음
   const inPer = () => true;
   const prevHigh = (it) => (it && it.prev_high20 != null) ? it.prev_high20 : null;
+  ['fLead', 'fNoWeak'].forEach((id) => $(id).addEventListener('change', () => LIST && renderList()));
   $('mkSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     mk = b.dataset.mk;
