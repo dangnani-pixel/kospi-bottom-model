@@ -150,7 +150,7 @@ for period, name in [(oos, "표본 외"), (ins, "표본 내")]:
            summarize(v2 & near_high, inuni, "V2+종가>=고가97%", period)],
           f"{name} · 그날 기준 거래대금 상위 150")
 
-table([summarize(base15, inuni_now, "기본(1.5배)", oos), summarize(signals(inuni_now, 3.0, True), inuni_now, "V2", oos)],
+table([summarize(signals(inuni_now, 1.5), inuni_now, "기본(1.5배)", oos), summarize(signals(inuni_now, 3.0, True), inuni_now, "V2", oos)],
       "표본 외 · 현재 시가총액 상위 150(미래 정보 포함, 비교용)")
 
 # 연도별 V2 (표본 외)
