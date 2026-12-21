@@ -1,4 +1,8 @@
-list 99727
-m_industry 9454
-m_integ 9217
-[]
+OK https://m.stock.naver.com/api/stocks/industry/273?page=1&pageSize=100 17680
+{"stockListSortType":"INDUSTRY","stocks":[{"stockType":"domestic","stockEndType":"stock","itemCode":"005380","reutersCode":"005380","stockName":"현대차","sosok":"0","closePrice":"320,000","compareToPreviousClosePrice":"47,500","compareToPreviousPrice":{"code":"2","text":"상승","name":"RISING"},"fluctuationsRatio":"17.43","accumulatedTradingVolume":"2,311,283","accumulatedTradingValue":"703,242","localTradedAt":"2026-12-21T20:20:25+09:00","marketValue":"651,093","nav":"N/A","threeMonthEarningRate":"N/A","marketStatus":"CLOSE","tradeStopType":{"code":"1","text":"운영.Trading","name":"TRADING"},"tradableStatus":"tradable","tradableStatusCode":"ok","tradableStatusUpdatedAt":"2026-12-21T08
+
+OK https://m.stock.naver.com/api/stocks/industry/273 17679
+{"stockListSortType":"INDUSTRY","stocks":[{"stockType":"domestic","stockEndType":"stock","itemCode":"005380","reutersCode":"005380","stockName":"현대차","sosok":"0","closePrice":"320,000","compareToPreviousClosePrice":"47,500","compareToPreviousPrice":{"code":"2","text":"상승","name":"RISING"},"fluctuationsRatio":"17.43","accumulatedTradingVolume":"2,311,283","accumulatedTradingValue":"703,242","localTradedAt":"2026-12-21T20:20:25+09:00","marketValue":"651,093","nav":"N/A","threeMonthEarningRate":"N/A","marketStatus":"CLOSE","tradeStopType":{"code":"1","text":"운영.Trading","name":"TRADING"},"tradableStatus":"tradable","tradableStatusCode":"ok","tradableStatusUpdatedAt":"2026-12-21T08
+
+ERR https://m.stock.naver.com/api/stocks/industry?page=2&pageSize=100 HTTP Error 404: 404
+ERR https://m.stock.naver.com/api/stocks/group/industry/273?page=1&pageSize=100 HTTP Error 404: 404
