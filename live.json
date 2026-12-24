@@ -1,0 +1,13 @@
+{
+ "time_kst": "2026-12-24 15:37",
+ "kospi": 5246.43,
+ "prev_close": 5223.44,
+ "prev_date": "2026-12-23",
+ "change_pct": 0.44,
+ "ema_days": 60,
+ "ema": 5522.91,
+ "state": "하락 진행",
+ "state_date": "2026-12-23",
+ "signal": "현금",
+ "provisional": true
+}
