@@ -1,9 +1,7 @@
 """차트 매매 연습(practice.html)에 쓰는 종목별 일봉.
 
 기본 9종목과, new_highs.py가 만든 highs/list.json의 20일 고점 돌파 + 거래량 1.5배 종목(채권·머니마켓형 제외)의
-일봉을 practice/<종목코드>.json으로 저장한다. 네이버는 짧은 시간에 요청이 몰리면 거부하므로(403) 여기서는 요청하지 않는다:
-new_highs.py가 전 종목을 훑을 때 받아 둔 highs/<코드>.csv(돌파 종목, 최근 약 2년)와 base_daily/<코드>.csv(기본 9종목, 최대 6000거래일)를 읽는다.
-Yahoo 일봉은 네이버와 값이 달라(2027-01 비교: 9종목 중 8종목, 95% 구간 차이 0.6~4.4%) 이어 붙이지 않는다.
+네이버 금융 일봉(최대 3000거래일, 약 12년. 6000을 요청하면 2026-12-30 밤부터 403으로 거부됨)을 받아 practice/<종목코드>.json으로 저장한다.
 practice/list.json에는 페이지의 종목 선택 목록(코드, 이름, 묶음, 매도세 %, 봉 단위)을 쓴다.
 
 기본 9종목은 60분봉도 만든다(practice/<코드>_60.json, 날짜 칸은 YYYYMMDDHH). Yahoo Finance 60분봉(최근 약 2년)은
@@ -18,6 +16,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import json
+import re
 import shutil
 import sys
 
@@ -39,10 +38,11 @@ SYMBOLS = {
 }
 
 
-def tidy(df: pd.DataFrame, code: str, least: int) -> dict:
-    """열 d(YYYYMMDD)·o·h·l·c·v → 사이트 형식. 시가·고가·저가가 0인 날은 종가로, 장중이면 오늘은 뺀다."""
-    df = df[df["c"] > 0].sort_values("d").drop_duplicates("d", keep="last").copy()
-    df["v"] = df["v"].fillna(0)
+def fetch(code: str) -> dict:
+    raw = http_get(f"https://fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=day&count=3000&requestType=0")
+    rows = re.findall(r'item data="(\d{8})\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^"]*)"', raw.decode("euc-kr", errors="ignore"))
+    df = pd.DataFrame(rows, columns=["d", "o", "h", "l", "c", "v"]).astype({"d": int, "o": float, "h": float, "l": float, "c": float, "v": float})
+    df = df[df["c"] > 0].sort_values("d").drop_duplicates("d", keep="last")
     for k in ["o", "h", "l"]:
         df[k] = df[k].where(df[k] > 0, df["c"])
     df["h"] = df[["o", "h", "l", "c"]].max(axis=1)
@@ -50,21 +50,9 @@ def tidy(df: pd.DataFrame, code: str, least: int) -> dict:
     now = pd.Timestamp.now(tz="Asia/Seoul")
     if len(df) and df["d"].iloc[-1] == int(now.strftime("%Y%m%d")) and (now.hour, now.minute) < (15, 40):
         df = df.iloc[:-1]
-    if len(df) < least:
+    if len(df) < 300:
         raise ValueError(f"{code} 일봉이 {len(df)}개뿐")
     return {k: [int(round(x)) for x in df[k]] for k in ["d", "o", "h", "l", "c", "v"]}
-
-
-def saved(path) -> pd.DataFrame:
-    """new_highs.py가 남긴 네이버 일봉 CSV."""
-    df = pd.read_csv(path)
-    return pd.DataFrame({"d": df["date"].str.replace("-", "").astype(int), "o": df["open"], "h": df["high"],
-                         "l": df["low"], "c": df["close"], "v": df["volume"]})
-
-
-def fetch(code: str) -> dict:
-    """기본 종목 일봉. new_highs.py가 전 종목을 훑을 때 함께 받아 둔 값을 읽는다."""
-    return tidy(saved(OUT / "base_daily" / f"{code}.csv"), code, 300)
 
 
 def fetch_60(code: str, day: dict) -> dict:
@@ -118,8 +106,7 @@ def main() -> int:
 
     def one(it):
         try:
-            hit = OUT / "highs" / f"{it['code']}.csv"
-            data = fetch(it["code"]) if it["code"] in SYMBOLS else tidy(saved(hit), it["code"], 30)
+            data = fetch(it["code"])
             (DIR / f"{it['code']}.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
             if "60" in it.get("tf", []):
                 try:
