@@ -6,24 +6,8 @@
 <title>다자산 배분 전략</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Gothic+A1:wght@400;500;600;700;800;900&display=swap">
 <style>
-:root {
-  --bg: #F3F5F8; --panel: #FFFFFF; --ink: #18212E; --muted: #5E6B7D; --line: #D9DEE6; --faint: #EBEEF3;
-  --accent: #2F5BD3; --bad: #D2443A; --good: #1F8A70; --warn: #C98512;
-  --a-kospi: #D9480F; --a-spy: #2F5BD3; --a-tlt: #0C8599; --a-gld: #B08900; --a-cash: #A8B1BF;
-  --r-sam: #1C4FD6; --r-hyn: #C2255C; --r-ndq: #7048E8; --r-usd: #2B8A3E; --r-ust: #0C8599; --r-wti: #B35C00;
-  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
-  --accent: #7C9BFF; --bad: #F0695F; --good: #3FC29C; --warn: #E3A43A;
-  --a-kospi: #FF8A4C; --a-spy: #7C9BFF; --a-tlt: #3BC9DB; --a-gld: #E0B83A; --a-cash: #5B6576; --r-sam: #6F95FF; --r-hyn: #F06595; --r-ndq: #A78BFA; --r-usd: #51CF66; --r-ust: #3BC9DB; --r-wti: #FFA94D; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
-  --accent: #7C9BFF; --bad: #F0695F; --good: #3FC29C; --warn: #E3A43A;
-  --a-kospi: #FF8A4C; --a-spy: #7C9BFF; --a-tlt: #3BC9DB; --a-gld: #E0B83A; --a-cash: #5B6576; --r-sam: #6F95FF; --r-hyn: #F06595; --r-ndq: #A78BFA; --r-usd: #51CF66; --r-ust: #3BC9DB; --r-wti: #FFA94D; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
@@ -97,20 +81,30 @@ td.num { font-family: var(--f-mono); }
 .foot { color: var(--muted); font-size: .82rem; max-width: 85ch; }
 .foot li { margin: 3px 0; }
 </style>
+<link rel="stylesheet" href="theme.css?v=1">
+<style>
+.todo, .tabpane, .grid4 { gap: var(--gap); }
+.act { padding-bottom: 26px; }
+.act .action { font: 800 clamp(1.45rem, 1.1rem + 1.3vw, 2.1rem)/1.28 var(--f-body); letter-spacing: -.04em; word-break: keep-all; margin-bottom: 18px; }
+.act .steps { word-break: keep-all; padding-left: 1.3em; }
+.bar { height: 44px; border-radius: 12px; gap: 2px; }
+.tabs { border: 0; gap: 2px; background: var(--panel); border-radius: 14px; padding: 4px; width: fit-content; max-width: 100%; }
+.tabs button { border: 0; border-radius: 10px; padding: 10px 16px; margin: 0; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
+.grid4 .mini { background: var(--faint); border-radius: 14px; padding: 14px; }
+h2 { font-size: 1.15rem; } th { border-bottom-width: 1px; font-size: .8rem; }
+</style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="topnav" aria-label="메뉴"><a href="index.html">코스피</a><a href="kosdaq.html">코스닥</a><a href="alloc.html" aria-current="page">배분<span class="w"> 전략</span></a><a href="highs.html">돌파<span class="w"> 종목</span></a><a href="practice.html"><span class="w">매매 </span>연습</a><a href="reports.html">보고서</a></nav>
   <header>
     <div>
       <h1>다자산 배분 전략</h1>
       <p class="sub" id="subA">코스피·미국 주식·미국 장기국채·금을 원화로 섞고, 자산별 추세와 포트폴리오 변동성(연 10%)으로 비중을 정합니다. 매월 말 미국 종가 기준으로 비중을 정하고, 코스피 몫은 매일 사이트 판정으로 거릅니다.</p>
       <p class="sub" id="subB" hidden>국내 상장 6종목(삼성전자·SK하이닉스·미국나스닥100·미국달러선물·미국채10년선물·WTI원유선물) 가운데 추세가 살아 있는 상위 2종목에 나눠 담고, 한 종목은 70%까지만 담습니다. 매일 장 마감 종가로 판단해 다음 거래일 시가에 맞춥니다.</p>
     </div>
-    <div class="loader">
-      <a class="btn" href="index.html">← 코스피</a>
-      <a class="btn" href="kosdaq.html">코스닥</a>
-      <button class="btn" id="reloadBtn" type="button">데이터 다시 불러오기</button>
-    </div>
+    <div class="loader"><button class="btn" id="reloadBtn" type="button">데이터 다시 불러오기</button></div>
   </header>
   <nav class="tabs" role="tablist" aria-label="전략 선택">
     <button type="button" role="tab" id="tabBtnA" data-tab="A" aria-controls="tabA" aria-selected="true">위험균형 4자산</button>
@@ -122,7 +116,7 @@ td.num { font-family: var(--f-mono); }
   <div class="err" id="err" hidden></div>
 
   <section class="todo">
-    <div class="panel">
+    <div class="hero act">
       <p class="label">지금 해야 할 것</p>
       <p class="action" id="action">–</p>
       <ol class="steps" id="steps"></ol>
@@ -178,7 +172,7 @@ td.num { font-family: var(--f-mono); }
   <div class="err" id="rErr" hidden></div>
 
   <section class="todo">
-    <div class="panel">
+    <div class="hero act">
       <p class="label">지금 해야 할 것</p>
       <p class="action" id="rAction">–</p>
       <ol class="steps" id="rSteps"></ol>

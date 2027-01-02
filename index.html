@@ -7,39 +7,10 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Gothic+A1:wght@400;500;600;700;800;900&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <style>
 /* Layout: one working column — status strip on top, chart + condition rows in the middle, report below. */
-:root {
-  --bg: #F3F5F8;
-  --panel: #FFFFFF;
-  --ink: #18212E;
-  --muted: #5E6B7D;
-  --line: #D9DEE6;
-  --faint: #EBEEF3;
-  --accent: #2F5BD3;
-  --price: #18212E;
-  --st-fall: #D2443A;
-  --st-bounce: #C98512;
-  --st-check: #1F8A70;
-  --st-recover: #2F5BD3;
-  --on: #1F8A70;
-  --off: #E3E7ED;
-  --band-alpha: .13; --fall-alpha: .2;
-  --ma1: #D9480F; --ma2: #7048E8; --ma3: #0C8599; --ma4: #C2255C;
-  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
-  --accent: #7C9BFF; --price: #E4E9F0; --st-fall: #F0695F; --st-bounce: #E3A43A; --st-check: #3FC29C; --st-recover: #7C9BFF;
-  --on: #3FC29C; --off: #283140; --band-alpha: .17; --fall-alpha: .26; --ma1: #FF8A4C; --ma2: #A78BFA; --ma3: #3BC9DB; --ma4: #F06595; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: #10151D; --panel: #171E28; --ink: #E4E9F0; --muted: #94A0B2; --line: #2A3442; --faint: #1E2633;
-  --accent: #7C9BFF; --price: #E4E9F0; --st-fall: #F0695F; --st-bounce: #E3A43A; --st-check: #3FC29C; --st-recover: #7C9BFF;
-  --on: #3FC29C; --off: #283140; --band-alpha: .17; --fall-alpha: .26; --ma1: #FF8A4C; --ma2: #A78BFA; --ma3: #3BC9DB; --ma4: #F06595; color-scheme: dark; }
-
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
@@ -157,45 +128,48 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
 .err { color: var(--st-fall); font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<link rel="stylesheet" href="theme.css?v=1">
+<script src="theme.js?v=1"></script>
 </head>
 <body>
 
 <div class="wrap">
+  <nav class="topnav" aria-label="메뉴"><a href="index.html" aria-current="page">코스피</a><a href="kosdaq.html">코스닥</a><a href="alloc.html">배분<span class="w"> 전략</span></a><a href="highs.html">돌파<span class="w"> 종목</span></a><a href="practice.html"><span class="w">매매 </span>연습</a><a href="reports.html">보고서</a></nav>
   <header>
     <div>
       <h1>코스피 바닥 신호판</h1>
       <p class="sub">공개 시장 데이터로 코스피 바닥 조건과 판정을 매일 계산해 보여 줍니다. 장중에는 약 5분 간격으로 잠정 값이 갱신됩니다.</p>
     </div>
-    <div class="loader">
-      <a class="btn" href="kosdaq.html">코스닥 지수 보기 →</a>
-      <a class="btn" href="alloc.html">다자산 배분 전략</a>
-      <a class="btn" href="highs.html">20일 돌파·거래량 종목</a>
-      <a class="btn" href="practice.html">차트 매매 연습</a>
-      <a class="btn" href="reports.html">보고서</a>
-      <button class="btn" id="reloadBtn" type="button" title="이미 갱신된 데이터를 다시 읽습니다">데이터 다시 불러오기</button>
-    </div>
+    <div class="loader"><button class="btn" id="reloadBtn" type="button" title="이미 갱신된 데이터를 다시 읽습니다">데이터 다시 불러오기</button></div>
   </header>
   <div class="source" id="source"></div>
   <div class="err" id="err" hidden></div>
 
-  <section class="status">
-    <div class="panel">
-      <p class="label">최근 판정 <span class="live-tag" id="liveTag" hidden>장중 잠정</span></p>
-      <div class="big" id="lastPrice">–</div>
-      <div class="meta" id="lastDate">–</div>
-      <div class="meta" id="liveSig" hidden></div>
+  <section class="bento">
+    <div class="hero" id="hero">
+      <p class="label">지금 판정 <span class="live-tag" id="liveTag" hidden>장중 잠정</span></p>
       <div id="stateChip"></div>
-      <div class="meta" id="stateDur" style="margin-top:6px"></div>
-      <div class="pbr" id="pbrBox" hidden>
-        <p class="label" id="pbrLabel">코스피 PBR</p>
-        <div><span class="pbr-v" id="pbrVal"></span><span class="meta" id="pbrWhen"></span></div>
-        <div class="meta" id="pbrNote"></div>
-      </div>
+      <div class="meta" id="stateDur"></div>
+      <div class="hero-figs"><div class="big" id="lastPrice">–</div><div class="meta" id="lastDate">–</div></div>
+      <div class="meta" id="liveSig" hidden></div>
+      <div class="depth" id="depth"></div>
     </div>
-    <div class="panel">
+    <div class="panel t-conds">
       <p class="label">체크 항목 <span class="cond-count" id="condCount"></span></p>
       <div class="conds" id="conds"></div>
-      <div class="meta vol-note" id="volNote" hidden></div>
+    </div>
+    <div class="panel t-pbr" id="pbrBox" hidden>
+      <p class="label" id="pbrLabel">코스피 PBR</p>
+      <div class="big" id="pbrVal"></div>
+      <div id="pbrMeter" hidden></div>
+      <div class="meta"><span id="pbrWhen"></span></div>
+      <div class="meta" id="pbrNote"></div>
+    </div>
+    <div class="panel t-vol" id="volBox" hidden>
+      <p class="label">20일 변동성</p>
+      <div class="big" id="volVal"></div>
+      <div id="volMeter"></div>
+      <div class="meta" id="volNote"></div>
     </div>
   </section>
 
@@ -375,14 +349,14 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
       const sg = $('liveSig');
       sg.textContent = `EMA ${L.ema_days} 매매 신호: ${L.signal} (지수 ${L.kospi > L.ema ? '>' : '≤'} EMA ${fmtN(L.ema)}, 판정·체크 항목은 ${L.state_date} 종가 기준)`;
       sg.hidden = false;
-    } else { ld.textContent = fmtD(M.dates[i]) + ' 기준 · ' + M.price.name; $('liveSig').hidden = true; }
+    } else { ld.textContent = fmtD(M.dates[i]) + ' 종가'; $('liveSig').hidden = true; }
     $('liveTag').hidden = !L;
     const chip = $('stateChip'); chip.innerHTML = '';
     if (M.state) {
       const st = stateOf(M.state.vals[i]);
       if (st) {
         const s = document.createElement('span'); s.className = 'state-chip';
-        s.style.color = css(st.v); s.textContent = M.state.vals[i];
+        $('hero').dataset.state = st.key; s.textContent = M.state.vals[i];
         chip.appendChild(s);
         // 장중 행은 전일 판정을 복사해 둔 것이라 거래일 수에서 뺀다
         const j = L && i > 0 ? i - 1 : i;
@@ -406,14 +380,17 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     $('condCount').textContent = M.conds.length ? on + ' / ' + have + ' 충족' : '';
     if (!M.conds.length) box.innerHTML = '<p class="empty">0/1로 된 조건 열을 찾지 못했습니다.</p>';
     // 변동성 진정 기준선: 20일 실현변동성이 최근 60거래일 고점의 70% 이하 (5거래일 연속이면 충족)
-    const VI = volInfo(), vn = $('volNote');
+    const VI = volInfo();
+    $('volBox').hidden = !VI;
     if (VI) {
       let j = VI.v.length - 1; while (j > 0 && (VI.v[j] == null || VI.t[j] == null)) j--;
       const v = VI.v[j], t = VI.t[j], pk = t / 0.7;
-      vn.textContent = `변동성 진정 기준: 20일 변동성 ${v.toFixed(1)}% · 최근 60거래일 고점 ${pk.toFixed(1)}% → 기준선(고점×0.7) ${t.toFixed(1)}%`
-        + (v <= t ? ` · 기준선 아래 (${(t - v).toFixed(1)}%p 여유)` : ` · 기준선까지 ${(v - t).toFixed(1)}%p 더 내려야 함`) + ` (${fmtD(VI.dates[j])} 종가, 5거래일 연속 아래면 충족)`;
-      vn.hidden = false;
-    } else vn.hidden = true;
+      $('volVal').textContent = v.toFixed(1) + '%';
+      drawMeter($('volMeter'), v, t, Math.max(pk, v), `기준선 ${t.toFixed(1)}%`, v <= t);
+      $('volNote').textContent = (v <= t ? `기준선보다 ${(t - v).toFixed(1)}%p 낮습니다.` : `기준선까지 ${(v - t).toFixed(1)}%p 더 내려야 합니다.`)
+        + ` 기준선은 최근 60거래일 고점 ${pk.toFixed(1)}%의 0.7배이고, 5거래일 연속 아래면 충족입니다. ${fmtD(VI.dates[j])} 종가`;
+    }
+    drawDepth($('depth'), M.dates, M.price.vals);
   }
   // 일봉 기준 20일 실현변동성(연율 %)과 진정 기준선(최근 60거래일 고점 × 0.7). 주봉 화면은 날짜로 맞춰 씀.
   function volInfo() {
@@ -1124,7 +1101,7 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     if (!last) return;
     const official = last.source === 'KRX';
     $('pbrLabel').textContent = official ? '코스피 PBR (KRX 공식)' : '코스피 PBR (추정)';
-    $('pbrVal').textContent = (+last.pbr).toFixed(2) + '배';
+    $('pbrVal').innerHTML = (+last.pbr).toFixed(2) + '<small>배</small>';
     $('pbrWhen').textContent = ' ' + last.date + (last.time_kst ? ' ' + last.time_kst : '') + (last.intraday === '1' ? ' 장중' : '');
     const prev = pbrRows.length > 1 ? pbrRows[pbrRows.length - 2] : null;
     const parts = [];
@@ -1134,7 +1111,9 @@ select { font: .85rem var(--f-body); padding: 4px 8px; border-radius: 6px; borde
     const cutCol = M && M.others.find((o) => o.name === 'pbr_cut');
     let cut = null;
     if (cutCol) for (let i = M.n - 1; i >= 0; i--) if (cutCol.vals[i] != null) { cut = cutCol.vals[i]; break; }
-    if (cut != null) parts.push(`저평가 기준선(최근 5년 하위 20%) ${cut.toFixed(2)}배 이하`);
+    if (cut != null) parts.push('기준선은 최근 5년 하위 20%');
+    $('pbrMeter').hidden = cut == null;
+    if (cut != null) drawMeter($('pbrMeter'), +last.pbr, cut, Math.max(+last.pbr, cut) * 1.15, `기준선 ${cut.toFixed(2)}배`, +last.pbr <= cut);
     $('pbrNote').textContent = parts.join(' · ');
   }
 

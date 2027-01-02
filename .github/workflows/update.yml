@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 탭에서 수동 실행
   push:
     branches: [main]
-    paths: ["index.html", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "regime.py", "foreign_flow.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
+    paths: ["index.html", "theme.css", "theme.js", "kosdaq.html", "kosdaq.py", "ohlc.py", "alloc.py", "rotation.py", "new_highs.py", "levels.py", "alloc.html", "highs.html", "practice.html", "practice.py", "reports.html", "reports/**", "kospi_bottom_model.py", "regime.py", "foreign_flow.py", "intraday.py", "exports.py", ".github/workflows/update.yml"]
 
 permissions:
   contents: write
@@ -116,7 +116,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp index.html signals_daily.csv report.md pbr_history.csv _site/
+          cp theme.css theme.js index.html signals_daily.csv report.md pbr_history.csv _site/
           [ -f regime.csv ] && cp regime.csv regime_meta.json _site/ || true
           cp kosdaq.html _site/; [ -f kosdaq_daily.csv ] && cp kosdaq_daily.csv _site/ || true
           cp kospi_ohlc.csv kosdaq_ohlc.csv _site/ 2>/dev/null || true
