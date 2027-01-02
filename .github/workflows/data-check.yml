@@ -1,0 +1,16 @@
+name: Data check (temporary)
+on: { push: { branches: [data-check] } }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q "pandas<3" numpy
+      - run: python new_highs.py
+      - run: python practice.py
+      - run: python rotation.py
+      - if: always()
+        run: ls practice | wc -l; ls -la rotation; head -c 300 rotation/rotation.json

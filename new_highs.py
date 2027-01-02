@@ -8,7 +8,8 @@
 업종 표시(네이버 금융 업종 분류, 주식만):
   주도 업종: 최근 20거래일(그날 포함) 안에 같은 조건의 신호가 난 서로 다른 종목이 그 업종에 3개 이상.
   약한 업종: 업종 소속 종목의 단순 평균 수익률이 최근 60거래일과 120거래일 모두 전체 업종 중 하위 20%(종목 3개 이상인 업종만 순위).
-결과: highs/list.json, highs/<종목코드>.csv(최근 약 2년 일봉 시가·고가·저가·종가). 저장소에는 커밋하지 않고 사이트에만 배포.
+결과: highs/list.json, highs/<종목코드>.csv(최근 약 2년 일봉 시가·고가·저가·종가·거래량).
+차트 매매 연습의 기본 종목 일봉도 여기서 받은 값을 base_daily/<종목코드>.csv에 남긴다(practice.py가 네이버에 다시 요청하지 않게). 저장소에는 커밋하지 않고 사이트에만 배포.
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ import pandas as pd
 from kospi_bottom_model import OUT, http_get
 
 DIR = OUT / "highs"
+BASE = OUT / "base_daily"
 WINDOW = 20        # 직전 N거래일(그날 제외)
 VOL_MULT = 1.5     # 거래량 배수 기준
 LEAD_MIN = 3      # 주도 업종: 최근 20거래일 신호 종목 수 하한
@@ -153,6 +155,11 @@ def main() -> int:
         raise RuntimeError("시세를 하나도 받지 못함")
     if intraday and last_day.date() == now.date():
         last_day = max(d for _, df, _ in res if df is not None and len(df) for d in df.index if d < last_day)
+    from practice import SYMBOLS
+    BASE.mkdir(exist_ok=True)
+    for u, df, err in res:
+        if u["code"] in SYMBOLS and df is not None and len(df):
+            df.rename_axis("date").to_csv(BASE / f"{u['code']}.csv", date_format="%Y-%m-%d")
     hits, halted, admins = [], [], []
     for u, df, err in res:
         if df is None or len(df) == 0:
@@ -201,7 +208,7 @@ def main() -> int:
                       "volume": int(vol), "vol_avg20": int(round(vol_avg)), "vol_ratio": round(vol / vol_avg, 2), "mcap": u["mcap"],
                       "cash_like": u["type"] in ("etf", "etn") and bool(CASH_LIKE.search(u["name"])),
                       **sector_fields(u, smap, sflags)})
-        df[["open", "high", "low", "close"]].round(2).rename_axis("date").to_csv(DIR / f"{u['code']}.csv", date_format="%Y-%m-%d")
+        df[["open", "high", "low", "close", "volume"]].round(2).rename_axis("date").to_csv(DIR / f"{u['code']}.csv", date_format="%Y-%m-%d")
         if levels is not None and time.time() - t_lv < LEVELS_BUDGET:
             try:
                 (DIR / f"{u['code']}.levels.json").write_text(json.dumps(levels.for_frame(df[["open", "high", "low", "close"]], heavy=False)), encoding="utf-8")
