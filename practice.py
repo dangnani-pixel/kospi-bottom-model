@@ -2,8 +2,8 @@
 
 기본 9종목과, new_highs.py가 만든 highs/list.json의 20일 고점 돌파 + 거래량 1.5배 종목(채권·머니마켓형 제외)의
 일봉을 practice/<종목코드>.json으로 저장한다. 네이버는 짧은 시간에 요청이 몰리면 거부하므로(403) 여기서는 요청하지 않는다:
-돌파 종목은 new_highs.py가 받아 둔 highs/<코드>.csv(최근 약 2년)를 그대로 쓰고, 기본 9종목은 최근 약 2년은 base_daily/<코드>.csv,
-그 앞은 Yahoo Finance 일봉을 쓴다.
+new_highs.py가 전 종목을 훑을 때 받아 둔 highs/<코드>.csv(돌파 종목, 최근 약 2년)와 base_daily/<코드>.csv(기본 9종목, 최대 6000거래일)를 읽는다.
+Yahoo 일봉은 네이버와 값이 달라(2027-01 비교: 9종목 중 8종목, 95% 구간 차이 0.6~4.4%) 이어 붙이지 않는다.
 practice/list.json에는 페이지의 종목 선택 목록(코드, 이름, 묶음, 매도세 %, 봉 단위)을 쓴다.
 
 기본 9종목은 60분봉도 만든다(practice/<코드>_60.json, 날짜 칸은 YYYYMMDDHH). Yahoo Finance 60분봉(최근 약 2년)은
@@ -20,14 +20,12 @@ import concurrent.futures as cf
 import json
 import shutil
 import sys
-import time
 
 import pandas as pd
 
 from kospi_bottom_model import OUT, http_get
 
 DIR = OUT / "practice"
-MAX_GAP = 0.005  # Yahoo·네이버 종가 차이 허용치(겹친 날의 95%)
 SYMBOLS = {
     "069500": "KODEX 200",
     "229200": "KODEX 코스닥150",
@@ -58,36 +56,15 @@ def tidy(df: pd.DataFrame, code: str, least: int) -> dict:
 
 
 def saved(path) -> pd.DataFrame:
-    """new_highs.py가 남긴 네이버 일봉 CSV(최근 약 2년)."""
+    """new_highs.py가 남긴 네이버 일봉 CSV."""
     df = pd.read_csv(path)
     return pd.DataFrame({"d": df["date"].str.replace("-", "").astype(int), "o": df["open"], "h": df["high"],
                          "l": df["low"], "c": df["close"], "v": df["volume"]})
 
 
-def yahoo_daily(code: str) -> pd.DataFrame:
-    """Yahoo Finance 일봉(분할 반영, 배당 미반영). 네이버 일봉과 같은 가격 기준이다."""
-    r = json.loads(http_get(f"https://query1.finance.yahoo.com/v8/finance/chart/{code}.KS?period1=946684800&period2={int(time.time()) + 86400}&interval=1d"))["chart"]["result"][0]
-    q = r["indicators"]["quote"][0]
-    t = pd.to_datetime(r["timestamp"], unit="s", utc=True).tz_convert("Asia/Seoul")
-    return pd.DataFrame({"d": t.strftime("%Y%m%d").astype(int), "o": q["open"], "h": q["high"], "l": q["low"],
-                         "c": q["close"], "v": q["volume"]}).dropna(subset=["c"])
-
-
 def fetch(code: str) -> dict:
-    """기본 종목: 최근 약 2년은 네이버(base_daily), 그 앞은 Yahoo. 겹치는 날의 종가가 어긋나면 잇지 않고 실패로 둔다."""
-    old = yahoo_daily(code)
-    path = OUT / "base_daily" / f"{code}.csv"
-    if not path.exists():
-        print(f"::warning::{code} 네이버 일봉이 없어 Yahoo만 씀")
-        return tidy(old, code, 300)
-    new = saved(path)
-    m = old.merge(new, on="d", suffixes=("_y", "_n"))
-    gap = (m["c_y"] / m["c_n"] - 1).abs()
-    if len(m) < 100 or gap.quantile(.95) > MAX_GAP:
-        raise ValueError(f"{code} Yahoo·네이버 종가가 어긋남(겹친 날 {len(m)}, 95% 구간 차이 {gap.quantile(.95):.2%})")
-    print(f"  {code} 겹친 날 {len(m)}, 종가 차이 중앙값 {gap.median():.3%} 최대 {gap.max():.2%}, 거래량 비율 중앙값 {(m['v_y'] / m['v_n']).median():.2f}, "
-          f"Yahoo {old['d'].min()}부터, 네이버 {new['d'].min()}부터")
-    return tidy(pd.concat([old[old["d"] < new["d"].min()], new]), code, 300)
+    """기본 종목 일봉. new_highs.py가 전 종목을 훑을 때 함께 받아 둔 값을 읽는다."""
+    return tidy(saved(OUT / "base_daily" / f"{code}.csv"), code, 300)
 
 
 def fetch_60(code: str, day: dict) -> dict:

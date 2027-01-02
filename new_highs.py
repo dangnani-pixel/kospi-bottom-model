@@ -23,6 +23,7 @@ import time
 import pandas as pd
 
 from kospi_bottom_model import OUT, http_get
+from practice import SYMBOLS
 
 DIR = OUT / "highs"
 BASE = OUT / "base_daily"
@@ -140,8 +141,15 @@ def main() -> int:
     now = pd.Timestamp.now(tz="Asia/Seoul")
     intraday = now.weekday() < 5 and (now.hour, now.minute) < (15, 40)
 
+    BASE.mkdir(exist_ok=True)
+
     def one(u):
         try:
+            if u["code"] in SYMBOLS:  # 연습용 기본 종목은 같은 요청 한 번에 길게 받아 따로 남긴다
+                df = daily(u["code"], 6000)
+                if len(df):
+                    df.rename_axis("date").to_csv(BASE / f"{u['code']}.csv", date_format="%Y-%m-%d")
+                return u, df.iloc[-520:], None
             df = daily(u["code"])
         except Exception as e:  # noqa: BLE001
             return u, None, str(e)
@@ -155,11 +163,6 @@ def main() -> int:
         raise RuntimeError("시세를 하나도 받지 못함")
     if intraday and last_day.date() == now.date():
         last_day = max(d for _, df, _ in res if df is not None and len(df) for d in df.index if d < last_day)
-    from practice import SYMBOLS
-    BASE.mkdir(exist_ok=True)
-    for u, df, err in res:
-        if u["code"] in SYMBOLS and df is not None and len(df):
-            df.rename_axis("date").to_csv(BASE / f"{u['code']}.csv", date_format="%Y-%m-%d")
     hits, halted, admins = [], [], []
     for u, df, err in res:
         if df is None or len(df) == 0:
