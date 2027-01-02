@@ -1,7 +1,7 @@
 """차트 매매 연습(practice.html)에 쓰는 종목별 일봉.
 
 기본 9종목과, new_highs.py가 만든 highs/list.json의 20일 고점 돌파 + 거래량 1.5배 종목(채권·머니마켓형 제외)의
-네이버 금융 일봉(상장 이후 최대 6000거래일)을 받아 practice/<종목코드>.json으로 저장한다.
+네이버 금융 일봉(최대 3000거래일, 약 12년. 6000을 요청하면 2026-12-30 밤부터 403으로 거부됨)을 받아 practice/<종목코드>.json으로 저장한다.
 practice/list.json에는 페이지의 종목 선택 목록(코드, 이름, 묶음, 매도세 %, 봉 단위)을 쓴다.
 
 기본 9종목은 60분봉도 만든다(practice/<코드>_60.json, 날짜 칸은 YYYYMMDDHH). Yahoo Finance 60분봉(최근 약 2년)은
@@ -39,7 +39,7 @@ SYMBOLS = {
 
 
 def fetch(code: str) -> dict:
-    raw = http_get(f"https://fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=day&count=6000&requestType=0")
+    raw = http_get(f"https://fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=day&count=3000&requestType=0")
     rows = re.findall(r'item data="(\d{8})\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^"]*)"', raw.decode("euc-kr", errors="ignore"))
     df = pd.DataFrame(rows, columns=["d", "o", "h", "l", "c", "v"]).astype({"d": int, "o": float, "h": float, "l": float, "c": float, "v": float})
     df = df[df["c"] > 0].sort_values("d").drop_duplicates("d", keep="last")
